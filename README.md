@@ -109,8 +109,7 @@ The code follows a few design principles that are already visible:
 | Claude Code session observation (`tyr hooks`, see [Claude Code integration](#claude-code-integration)) | Implemented |
 | Notifications: terminal (`tyr watch`, with a bell) and desktop (Windows toast, macOS, `notify-send`) on regressions, new failures, new serious problems and recoveries; `tyr notify` to test | Implemented (`integrations/INTEGRATIONS.md`) |
 | Integrations: GitHub (PR comments, check runs, issues), Slack and webhook notifications | **Planned** (`integrations/INTEGRATIONS.md`) |
-| Python component (`pyproject.toml`) | Placeholder (empty file) |
-| Test suite / linter | None yet |
+| Test suite (`tests/`, `node:test`), ESLint, Prettier, CI on Linux, macOS and Windows | Implemented (see [Development](#development)) |
 
 ---
 
@@ -1053,10 +1052,16 @@ Tyr/
 │       └── reporter.ts          # Dependency-free animated console reporter
 ├── agents/AGENTS.md             # The agent system: roles, safety policy, isolation, corrections
 ├── integrations/INTEGRATIONS.md # Planned: Claude Code, GitHub, Git integrations
+├── tests/                       # node:test suite (*.test.ts), compiled to .test-build/
+├── docs/                        # Documentation site (MDX pages, docs.json)
+├── scripts/                     # Dev scripts (GitHub Actions annotations reporter for test:ci)
+├── .github/workflows/ci.yml     # CI: checks once, tests on Linux, macOS and Windows
 ├── .tyr/                        # Tyr's own profile of this repo (dogfooding)
 ├── package.json                 # bin: tyr -> dist/cli/index.js; ESM ("type": "module")
 ├── tsconfig.json                # ES2022, NodeNext, strict, compiles cli/** to dist/
-└── pyproject.toml               # Empty placeholder
+├── tsconfig.test.json           # Compiles cli/** and tests/** to .test-build/
+├── eslint.config.js             # ESLint flat config (typescript-eslint recommended)
+└── .prettierrc.json             # Prettier: 4 spaces, double quotes, 160 columns
 ```
 
 **Data flow of `tyr init`:**
