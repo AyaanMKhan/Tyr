@@ -11,7 +11,7 @@ Tyr is not published to npm yet. Until it is, install it from source as shown be
 
 | Requirement | Notes |
 | --- | --- |
-| **Node.js** | A current LTS release (22 or newer). Tyr is an ES module built for ES2022. |
+| **Node.js** | 22 or newer (`package.json` declares `"engines": { "node": ">=22" }`). Node 22 and 24 are tested in CI. |
 | **npm** | Used to install dependencies and link the command. |
 | **git** | Recommended. Without it Tyr still works, but it falls back to manifest-based root detection and can't watch commits or review diffs. |
 | **Claude Code** | Optional. Needed only for [session observation](/guides/claude-code). |

@@ -17,6 +17,12 @@
     "bin": {
         "tyr": "dist/cli/index.js"
     },
+    "files": [
+        "dist"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
     "keywords": [
         "cli",
         "npmtool"

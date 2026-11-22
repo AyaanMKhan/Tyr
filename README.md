@@ -119,7 +119,7 @@ Tyr is not yet published to npm. Build it from source.
 
 ### Requirements
 
-- **Node.js**: ES2022 target with `module: NodeNext`, so use a modern LTS. Development has been done on Node 22. `project.ts` uses `Object.hasOwn`, which needs Node 16.9 or later.
+- **Node.js 22 or later** (`"engines": { "node": ">=22" }`). The code itself needs at least Node 20.3 (`AbortSignal.any`, and recursive `fs.watch` on Linux), but Node 20 is end-of-life and CI tests only Node 22 and 24.
 - **npm** (lockfile is `package-lock.json`)
 - **git** on your `PATH`. It is optional at runtime: without it Tyr falls back to manifest-based root detection and reports "Git repository: none".
 
