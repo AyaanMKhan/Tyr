@@ -24,10 +24,9 @@ Tyr runs on macOS, Linux and Windows.
 git clone https://github.com/AyaanMKhan/Tyr.git
 cd Tyr
 npm install
-npm run build
 ```
 
-The build writes the CLI to `dist/cli/index.js`. You can run it directly:
+`npm install` also builds Tyr, through the package's `prepare` script. Run `npm run build` to rebuild after you change the code. The build writes the CLI to `dist/cli/index.js`. You can run it directly:
 
 ```bash
 node dist/cli/index.js --help

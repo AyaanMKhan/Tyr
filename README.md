@@ -128,8 +128,8 @@ Tyr is not yet published to npm. Build it from source.
 ```bash
 git clone <this-repo-url> Tyr
 cd Tyr
-npm install
-npm run build        # runs `npx tsc`, emitting to dist/
+npm install          # also builds dist/ through the `prepare` script
+npm run build        # rebuild after changes: runs `tsc`, emitting to dist/
 ```
 
 The compiled entry point is `dist/cli/index.js`, which starts with a `#!/usr/bin/env node` shebang.
@@ -1130,6 +1130,8 @@ npm run check                 # everything CI runs: typecheck, lint, format chec
 | `npm run format` / `format:check` | Prettier (`.prettierrc.json`: 4 spaces, double quotes, 160 columns); Markdown and `docs/` are formatted by hand |
 | `npm run clean` | Removes `dist/` and `.test-build/` |
 | `npm run check` | typecheck, lint, format check and tests, in that order |
+| `prepare` | Runs `npm run build` automatically on `npm install`, `npm ci` and `npm link`, and when installed from git |
+| `prepublishOnly` | Runs automatically before `npm publish`: `check`, then `clean` and `build`, so the tarball never holds stale `dist/` files |
 
 Every script works the same in `cmd.exe`, PowerShell and POSIX shells. CI (`.github/workflows/ci.yml`) runs the checks once and the tests on Linux, macOS and Windows with Node 22 and 24.
 
