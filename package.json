@@ -1,7 +1,7 @@
 {
     "name": "tyr",
     "version": "1.0.0",
-    "description": "",
+    "description": "A persistent, background engineering manager and reviewer for AI-assisted codebases.",
     "scripts": {
         "clean": "node -e \"for (const d of ['dist','.test-build']) require('fs').rmSync(d,{recursive:true,force:true})\"",
         "build": "tsc",
@@ -24,6 +24,14 @@
     "type": "module",
     "author": "Ayaan Khan",
     "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/AyaanMKhan/Tyr.git"
+    },
+    "homepage": "https://github.com/AyaanMKhan/Tyr#readme",
+    "bugs": {
+        "url": "https://github.com/AyaanMKhan/Tyr/issues"
+    },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.9.0",
         "commander": "^10.0.1",
