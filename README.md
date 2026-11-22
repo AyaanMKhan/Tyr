@@ -150,7 +150,7 @@ npm link             # symlinks the `tyr` command globally
 tyr --version        # -> 1.0.0
 ```
 
-To remove it later, run `npm unlink -g Tyr`.
+To remove it later, run `npm unlink -g tyr`.
 
 ---
 
