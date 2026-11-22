@@ -20,7 +20,7 @@ It is a TypeScript/Node CLI (`commander`, `figlet`) that builds to `dist/cli/ind
 
 **What works today:** `tyr init` works end to end. It finds the root, takes a git snapshot, scans files, profiles languages, frameworks and toolchain commands, writes `.tyr/` atomically and logs the run. I verified this by building a copy of the repo and running it: `npm ci && npm run build` succeeds, and `tyr init` / `tyr init --force` both produce the full `.tyr/` tree. Every other command is a one-line `console.log` stub. None of the actual product exists yet: the background process, observing Claude Code, the problem detection, the agents and the integrations.
 
-### Overall completion: about 94%
+### Overall completion: about 95%
 
 I weighted each component by how much it contributes to an end-to-end working Tyr, multiplied the weight by that component's completion, and added up the results (see the table in section 3). The groundwork is the most polished part: init, discovery, git snapshot and project profiling are high quality. But it carries less than a third of the weight. The core product (daemon, observation, detection, agents, integrations) is about 45% of the weight and is at 0%.
 
@@ -211,17 +211,18 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 ### 2.19 Lint, format and CI: 70%, Partial
 - [x] ESLint and Prettier config plus `lint` / `format` / `typecheck` scripts: `eslint.config.js` (flat config, typescript-eslint recommended, `eslint-config-prettier`), `.prettierrc.json` matching the existing style (4 spaces, double quotes, 160 columns); scripts `typecheck`, `lint`, `format`, `format:check`, `clean`, `build:test`, `check`, all cross-platform. The codebase was formatted once in its own commit
 - [x] GitHub Actions workflow (`.github/workflows/ci.yml`): a checks job (typecheck, lint, format) on Ubuntu, and build + smoke test + `npm test` on Ubuntu, macOS and Windows with Node 22 and 24 (`fail-fast: false`), on pushes to main and pull requests
-- [ ] Release workflow (tag, then npm publish): blocked on packaging (2.20: the package name is not publishable yet)
+- [ ] Release workflow (tag, then npm publish): no longer blocked, the package is publishable (2.20)
 
-### 2.20 Packaging and distribution (`package.json`): 30%, Partial
+### 2.20 Packaging and distribution (`package.json`): 90%, Partial
 - [x] `build` script (`npx tsc`) and `bin` mapping
 - [x] MIT `LICENSE`
-- [ ] Lowercase package name. npm rejects `"Tyr"` for publishing
-- [ ] Fill in `description`, `repository`, `homepage`, `bugs`
-- [ ] `"files": ["dist"]` and `"engines": { "node": ">=18" }` (the code needs ES2022 and `Object.hasOwn`)
-- [ ] `prepare` / `prepublishOnly` that builds, plus a `clean` script
-- [ ] Decide what `pyproject.toml` is for. It is empty (0 bytes), and Python tooling may reject it. Either remove it or define the Python part
-- [ ] Verify `npm pack` / `npm i -g` install and that `tyr` runs from `PATH` on every OS
+- [x] Lowercase package name: `"tyr"` (also in `package-lock.json` and the `npm unlink -g tyr` docs)
+- [x] Fill in `description`, `repository`, `homepage`, `bugs`
+- [x] `"files": ["dist"]` and `"engines": { "node": ">=22" }`. The floor is 22, not 18: the code uses `AbortSignal.any` (Node 20.3+) and recursive `fs.watch` on Linux (Node 20), Node 18 and 20 are end-of-life, and CI tests only 22 and 24. The tarball is 90 files: `dist/cli` plus `package.json`, `README.md`, `LICENSE`
+- [x] `prepare` (`npm run build`, so `npm install` / `npm link` from a checkout builds `dist/`) and `prepublishOnly` (`check`, `clean`, `build`). `clean` already existed (2.19)
+- [x] `pyproject.toml`: removed (it was empty and there is no Python code). The README no longer lists it
+- [ ] Verify `npm pack` / `npm i -g` install and that `tyr` runs from `PATH` on every OS. Done on macOS (Node 26, npm 12): `npm pack`, then `npm i -g --prefix <tmp> tyr-1.0.0.tgz`, then `tyr --version` and `tyr --help` from `PATH`. Linux and Windows are not verified yet; a CI job that packs and installs on all three would cover them
+- [ ] npm 12 warns on `npm i -g` from the tarball that `prepare` is an install script it did not run (`--allow-scripts=tyr`). The install still works because `dist/` ships, but every user would see the warning. Decide whether to keep `prepare` or drop it for an explicit build step
 
 ### 2.21 Documentation: 60%, Partial
 - [x] One-line project description in `README.md` (being rewritten separately)
@@ -258,9 +259,9 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 | 17 | Error handling and logging | 2 | 100% | Done | 2.0 |
 | 18 | Tests | 3 | 100% | Done | 3.0 |
 | 19 | Lint / format / CI | 1 | 70% | Partial | 0.7 |
-| 20 | Packaging and distribution | 2 | 30% | Partial | 0.6 |
+| 20 | Packaging and distribution | 2 | 90% | Partial | 1.8 |
 | 21 | Documentation | 2 | 60% | Partial | 1.2 |
-| | **Total** | **100** | | | **≈ 93.8 → 94%** |
+| | **Total** | **100** | | | **≈ 95.0 → 95%** |
 
 Discovery and the reporter are counted inside the `init` and CLI weights, because their only consumer today is `init`.
 
@@ -288,7 +289,7 @@ No component is 100% done. These individual pieces are complete and work as inte
 - **State and storage:** no schema validation or migration, nothing updates state after init, no lock or PID file, no report writer, no log rotation.
 - **User configuration:** done. Detection (`tyr.json`) is separate from preferences, which resolve default < global (`~/.config/tyr`) < project (`.tyr/settings.json`) < `TYR_*` env, and `tyr config` reads and edits them. Nothing consumes the preferences yet; that arrives with the engine and agents.
 - **Error handling and logging:** no typed errors or levels, and warnings and errors go to stdout.
-- **Packaging:** the package name cannot be published, and `files`, `engines`, `prepare` and metadata are missing. `pyproject.toml` is empty.
+- **Packaging:** publishable (`tyr`, metadata, `files`, `engines`, `prepare` / `prepublishOnly`); `pyproject.toml` is removed. Install is verified on macOS only, and there is no release workflow.
 - **Docs:** placeholders only.
 
 ---
