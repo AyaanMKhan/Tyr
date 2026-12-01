@@ -34,11 +34,13 @@ npx --no tyr --version
 
 Use `npx --no tyr`, not `npx tyr`: without `--no`, npx downloads and runs the unrelated `tyr` package when Tyr isn't installed.
 
-You can also install straight from GitHub; npm builds it on install:
+You can also add it to a project straight from GitHub; npm builds it on install:
 
 ```bash
-npm install -g github:AyaanMKhan/Tyr
+npm install --save-dev github:AyaanMKhan/Tyr
 ```
+
+(A global install from a git URL, `npm install -g github:…`, fails on npm 10 because the build step can't find its dev dependencies. For a global install before the first release, build from source as below.)
 
 ## Build from source
 

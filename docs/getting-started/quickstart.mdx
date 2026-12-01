@@ -7,16 +7,14 @@ This takes a repository with a test suite from nothing to Tyr running checks and
 
 <Steps>
   <Step title="Install Tyr">
-    Tyr is not on npm yet, so build it from source and link the `tyr` command:
+    The npm package is `tyr-agent`; the command is `tyr`:
 
     ```bash
-    git clone https://github.com/AyaanMKhan/Tyr.git
-    cd Tyr
-    npm install
-    npm run build
-    npm link
+    npm install -g tyr-agent
     tyr --version
     ```
+
+    Until the first release is on npm, [build from source](/getting-started/installation#build-from-source) and run `npm link`.
 
     See [installation](/getting-started/installation) for requirements and other options.
   </Step>

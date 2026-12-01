@@ -220,7 +220,7 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 - [x] Publishable package name: `tyr-agent` (both `tyr` and `tyr-cli` are taken on npm); the binary is still `tyr`. Docs that suggested `npx tyr hook` now say `npx --no tyr hook`, because plain `npx tyr` would download and run the unrelated `tyr` package
 - [x] `description`, `keywords`, `repository`, `homepage`, `bugs`
 - [x] `"files"` (`dist/cli`, README, LICENSE; 90 files, 337 kB packed) and `"engines": { "node": ">=22" }`: the code uses `AbortSignal.any` (Node 20.3+), Node 20 is end-of-life, and CI tests 22 and 24
-- [x] `prepare` builds (so `npm i -g github:AyaanMKhan/Tyr` works), `prepublishOnly` cleans, builds, typechecks and lints; `clean` already existed
+- [x] `prepare` builds, so installing from GitHub as a project dependency works (`npm i -D github:AyaanMKhan/Tyr`, verified; a global git install fails on npm 10 because the nested install can't find `tsc`), `prepublishOnly` cleans, builds, typechecks and lints; `clean` already existed
 - [x] `pyproject.toml`: already removed from the repo
 - [x] Verify `npm pack` / `npm i -g` and that `tyr` runs from `PATH`: verified by hand on Windows 10 (init, status, start, stop from the installed tarball); the `package` CI job does the same on Linux, macOS and Windows
 - [ ] Publish the first release to npm: needs an `NPM_TOKEN` repository secret, then `git tag v1.0.0 && git push --tags` (2.19)
