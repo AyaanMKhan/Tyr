@@ -20,7 +20,7 @@ It is a TypeScript/Node CLI (`commander`, `figlet`) that builds to `dist/cli/ind
 
 **What works today:** `tyr init` works end to end. It finds the root, takes a git snapshot, scans files, profiles languages, frameworks and toolchain commands, writes `.tyr/` atomically and logs the run. I verified this by building a copy of the repo and running it: `npm ci && npm run build` succeeds, and `tyr init` / `tyr init --force` both produce the full `.tyr/` tree. Every other command is a one-line `console.log` stub. None of the actual product exists yet: the background process, observing Claude Code, the problem detection, the agents and the integrations.
 
-### Overall completion: about 95%
+### Overall completion: about 96%
 
 I weighted each component by how much it contributes to an end-to-end working Tyr, multiplied the weight by that component's completion, and added up the results (see the table in section 3). The groundwork is the most polished part: init, discovery, git snapshot and project profiling are high quality. But it carries less than a third of the weight. The core product (daemon, observation, detection, agents, integrations) is about 45% of the weight and is at 0%.
 
@@ -226,15 +226,15 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 - [ ] Publish the first release to npm: needs an `NPM_TOKEN` repository secret, then `git tag v1.0.0 && git push --tags` (2.19)
 - [ ] npm 12 warns on `npm i -g` from the tarball that `prepare` is an install script it did not run (`--allow-scripts`). The install still works because `dist/` ships. Decide whether to keep `prepare` or drop it for an explicit build step
 
-### 2.21 Documentation: 60%, Partial
+### 2.21 Documentation: 90%, Done except hosting
 - [x] One-line project description in `README.md` (being rewritten separately)
 - [x] Placeholder docs: `cli/CLI.md`, `cli/engine/ENGINE.md`, `agents/AGENTS.md`, `integrations/INTEGRATIONS.md`
 - [x] User documentation site in `docs/` (Mintlify: `docs.json` + 26 `.mdx` pages): introduction and why, quickstart, installation, core concepts; guides for Claude Code, `tyr watch`, checks, review and regressions, reports, team setup; settings, `tyr.json`, ignore patterns, environment variables; a page per command; `.tyr/` layout, event kinds, diff-review rules, supported tools, troubleshooting. Preview with `mint dev` in `docs/`
 - [x] Install, quickstart, command reference, `.tyr/` layout and `tyr.json` reference (in `docs/`)
-- [ ] Publish the docs site (Mintlify deployment, domain)
-- [ ] Trim README.md to an overview that links into `docs/`; parts of it are stale (status table, known limitations)
-- [ ] Architecture doc for contributors: daemon, engine, agents, integrations, and data flow
-- [ ] CONTRIBUTING and a CLAUDE.md for this repo
+- [ ] Publish the docs site (Mintlify deployment, domain): needs a Mintlify account connected to the GitHub repo, which only the owner can set up
+- [x] README.md trimmed from 1,157 to about 120 lines: what Tyr does and why, install, quickstart, the command table, current status and known gaps, linking into `docs/`, ARCHITECTURE and CONTRIBUTING. The stale parts (status table, roadmap, limitations, the architecture tree with stubs) are gone; their content is in `docs/` or ARCHITECTURE.md
+- [x] Architecture doc for contributors (`ARCHITECTURE.md`): processes, layers and import rules, `.tyr/` on disk, the journal as IPC, and the edit-to-notification data flow
+- [x] `CONTRIBUTING.md` (setup, scripts, PR checklist, conventions, releasing) and `CLAUDE.md` (commands and rules for agents working on this repo)
 
 ---
 
@@ -262,8 +262,8 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 | 18 | Tests | 3 | 100% | Done | 3.0 |
 | 19 | Lint / format / CI | 1 | 100% | Done | 1.0 |
 | 20 | Packaging and distribution | 2 | 95% | Done except first publish | 1.9 |
-| 21 | Documentation | 2 | 60% | Partial | 1.2 |
-| | **Total** | **100** | | | **≈ 95.4 → 95%** |
+| 21 | Documentation | 2 | 90% | Done except hosting | 1.8 |
+| | **Total** | **100** | | | **≈ 96.0 → 96%** |
 
 Discovery and the reporter are counted inside the `init` and CLI weights, because their only consumer today is `init`.
 
