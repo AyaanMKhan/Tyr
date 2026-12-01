@@ -208,21 +208,23 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 - [x] Cross-platform coverage: the whole suite passes on Windows (it had 21 failing and 14 cancelled tests). Fixed in production: the executor treats cmd.exe's "is not recognized" (exit 1, not 9009) as command-not-found; the default hook command uses forward slashes on Windows. Fixed in the tests: fixture cleanup retries on `EBUSY`; `tests/helpers.ts` pins `core.autocrlf=false`, a git identity and no signing via `GIT_CONFIG_COUNT`; deliberately unref'd timers are awaited with the loop held open; Windows paths, separators and PATHEXT fixtures. CI runs it on Linux, macOS and Windows (2.19)
 - [ ] Follow-ups: some timing-sensitive tests (fs-watch polling, daemon lifecycle) have been flaky under load; watch them in CI
 
-### 2.19 Lint, format and CI: 70%, Partial
+### 2.19 Lint, format and CI: 100%, Done
 - [x] ESLint and Prettier config plus `lint` / `format` / `typecheck` scripts: `eslint.config.js` (flat config, typescript-eslint recommended, `eslint-config-prettier`), `.prettierrc.json` matching the existing style (4 spaces, double quotes, 160 columns); scripts `typecheck`, `lint`, `format`, `format:check`, `clean`, `build:test`, `check`, all cross-platform. The codebase was formatted once in its own commit
 - [x] GitHub Actions workflow (`.github/workflows/ci.yml`): a checks job (typecheck, lint, format) on Ubuntu, and build + smoke test + `npm test` on Ubuntu, macOS and Windows with Node 22 and 24 (`fail-fast: false`), on pushes to main and pull requests
-- [ ] Release workflow (tag, then npm publish): no longer blocked, the package is publishable (2.20)
+- [x] Release workflow (`.github/workflows/release.yml`): a `vX.Y.Z` tag that matches `package.json` runs `npm run check`, publishes with `--provenance --access public` (secret `NPM_TOKEN`) and creates a GitHub release with generated notes; a manual run defaults to `npm publish --dry-run`
+- [x] Packaging job in CI: `npm pack`, global install of the tarball and `tyr init/status/start/stop` from `PATH` on Linux, macOS and Windows
 
-### 2.20 Packaging and distribution (`package.json`): 90%, Partial
+### 2.20 Packaging and distribution (`package.json`): 95%, Done except the first publish
 - [x] `build` script (`npx tsc`) and `bin` mapping
 - [x] MIT `LICENSE`
-- [x] Lowercase package name: `"tyr"` (also in `package-lock.json` and the `npm unlink -g tyr` docs)
-- [x] Fill in `description`, `repository`, `homepage`, `bugs`
-- [x] `"files": ["dist"]` and `"engines": { "node": ">=22" }`. The floor is 22, not 18: the code uses `AbortSignal.any` (Node 20.3+) and recursive `fs.watch` on Linux (Node 20), Node 18 and 20 are end-of-life, and CI tests only 22 and 24. The tarball is 90 files: `dist/cli` plus `package.json`, `README.md`, `LICENSE`
-- [x] `prepare` (`npm run build`, so `npm install` / `npm link` from a checkout builds `dist/`) and `prepublishOnly` (`check`, `clean`, `build`). `clean` already existed (2.19)
-- [x] `pyproject.toml`: removed (it was empty and there is no Python code). The README no longer lists it
-- [ ] Verify `npm pack` / `npm i -g` install and that `tyr` runs from `PATH` on every OS. Done on macOS (Node 26, npm 12): `npm pack`, then `npm i -g --prefix <tmp> tyr-1.0.0.tgz`, then `tyr --version` and `tyr --help` from `PATH`. Linux and Windows are not verified yet; a CI job that packs and installs on all three would cover them
-- [ ] npm 12 warns on `npm i -g` from the tarball that `prepare` is an install script it did not run (`--allow-scripts=tyr`). The install still works because `dist/` ships, but every user would see the warning. Decide whether to keep `prepare` or drop it for an explicit build step
+- [x] Publishable package name: `tyr-agent` (both `tyr` and `tyr-cli` are taken on npm); the binary is still `tyr`. Docs that suggested `npx tyr hook` now say `npx --no tyr hook`, because plain `npx tyr` would download and run the unrelated `tyr` package
+- [x] `description`, `keywords`, `repository`, `homepage`, `bugs`
+- [x] `"files"` (`dist/cli`, README, LICENSE; 90 files, 337 kB packed) and `"engines": { "node": ">=22" }`: the code uses `AbortSignal.any` (Node 20.3+), Node 20 is end-of-life, and CI tests 22 and 24
+- [x] `prepare` builds (so `npm i -g github:AyaanMKhan/Tyr` works), `prepublishOnly` cleans, builds, typechecks and lints; `clean` already existed
+- [x] `pyproject.toml`: already removed from the repo
+- [x] Verify `npm pack` / `npm i -g` and that `tyr` runs from `PATH`: verified by hand on Windows 10 (init, status, start, stop from the installed tarball); the `package` CI job does the same on Linux, macOS and Windows
+- [ ] Publish the first release to npm: needs an `NPM_TOKEN` repository secret, then `git tag v1.0.0 && git push --tags` (2.19)
+- [ ] npm 12 warns on `npm i -g` from the tarball that `prepare` is an install script it did not run (`--allow-scripts`). The install still works because `dist/` ships. Decide whether to keep `prepare` or drop it for an explicit build step
 
 ### 2.21 Documentation: 60%, Partial
 - [x] One-line project description in `README.md` (being rewritten separately)
@@ -258,10 +260,10 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 | 16 | Console UI / reporter | (in 1, 2) | 100% | Done | — |
 | 17 | Error handling and logging | 2 | 100% | Done | 2.0 |
 | 18 | Tests | 3 | 100% | Done | 3.0 |
-| 19 | Lint / format / CI | 1 | 70% | Partial | 0.7 |
-| 20 | Packaging and distribution | 2 | 90% | Partial | 1.8 |
+| 19 | Lint / format / CI | 1 | 100% | Done | 1.0 |
+| 20 | Packaging and distribution | 2 | 95% | Done except first publish | 1.9 |
 | 21 | Documentation | 2 | 60% | Partial | 1.2 |
-| | **Total** | **100** | | | **≈ 95.0 → 95%** |
+| | **Total** | **100** | | | **≈ 95.4 → 95%** |
 
 Discovery and the reporter are counted inside the `init` and CLI weights, because their only consumer today is `init`.
 
@@ -289,7 +291,7 @@ No component is 100% done. These individual pieces are complete and work as inte
 - **State and storage:** no schema validation or migration, nothing updates state after init, no lock or PID file, no report writer, no log rotation.
 - **User configuration:** done. Detection (`tyr.json`) is separate from preferences, which resolve default < global (`~/.config/tyr`) < project (`.tyr/settings.json`) < `TYR_*` env, and `tyr config` reads and edits them. Nothing consumes the preferences yet; that arrives with the engine and agents.
 - **Error handling and logging:** no typed errors or levels, and warnings and errors go to stdout.
-- **Packaging:** publishable (`tyr`, metadata, `files`, `engines`, `prepare` / `prepublishOnly`); `pyproject.toml` is removed. Install is verified on macOS only, and there is no release workflow.
+- **Packaging:** the package name cannot be published, and `files`, `engines`, `prepare` and metadata are missing. `pyproject.toml` is empty.
 - **Docs:** placeholders only.
 
 ---

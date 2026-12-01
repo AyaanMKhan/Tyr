@@ -4,19 +4,41 @@ description: "Requirements and how to put the tyr command on your PATH."
 ---
 
 <Note>
-Tyr is not published to npm yet. Until it is, install it from source as shown below.
+The npm package is named **`tyr-agent`** (the name `tyr` belongs to an unrelated package). The command it installs is still `tyr`. Until the first release is on npm, install from GitHub or from source as shown below.
 </Note>
 
 ## Requirements
 
 | Requirement | Notes |
 | --- | --- |
-| **Node.js** | 22 or newer (`package.json` declares `"engines": { "node": ">=22" }`). Node 22 and 24 are tested in CI. |
+| **Node.js** | A current LTS release (22 or newer). Tyr is an ES module built for ES2022. |
 | **npm** | Used to install dependencies and link the command. |
 | **git** | Recommended. Without it Tyr still works, but it falls back to manifest-based root detection and can't watch commits or review diffs. |
 | **Claude Code** | Optional. Needed only for [session observation](/guides/claude-code). |
 
 Tyr runs on macOS, Linux and Windows.
+
+## Install from npm
+
+```bash
+npm install -g tyr-agent
+tyr --version
+```
+
+To pin Tyr per project instead (useful for a [shared hook](/guides/team-setup)), add it as a dev dependency and run it through npx:
+
+```bash
+npm install --save-dev tyr-agent
+npx --no tyr --version
+```
+
+Use `npx --no tyr`, not `npx tyr`: without `--no`, npx downloads and runs the unrelated `tyr` package when Tyr isn't installed.
+
+You can also install straight from GitHub; npm builds it on install:
+
+```bash
+npm install -g github:AyaanMKhan/Tyr
+```
 
 ## Build from source
 
@@ -24,9 +46,10 @@ Tyr runs on macOS, Linux and Windows.
 git clone https://github.com/AyaanMKhan/Tyr.git
 cd Tyr
 npm install
+npm run build
 ```
 
-`npm install` also builds Tyr, through the package's `prepare` script. Run `npm run build` to rebuild after you change the code. The build writes the CLI to `dist/cli/index.js`. You can run it directly:
+The build writes the CLI to `dist/cli/index.js`. You can run it directly:
 
 ```bash
 node dist/cli/index.js --help
@@ -44,7 +67,7 @@ tyr --version
 To remove it:
 
 ```bash
-npm unlink -g tyr
+npm unlink -g tyr-agent
 ```
 
 ## Set an API key (optional)

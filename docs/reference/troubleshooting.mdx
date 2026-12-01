@@ -33,7 +33,7 @@ description: "Common problems and how to fix them."
     - Run `tyr hooks status`. If the hooks aren't installed, run `tyr hooks install`.
     - Restart the Claude Code session, or review the hooks under `/hooks` in a running one.
     - The project needs a `.tyr/`. The hook silently skips projects without one.
-    - With a shared install, the `--command` has to work on each machine. `npx tyr hook` needs `tyr` to be installed.
+    - With a shared install, the `--command` has to work on each machine. `npx --no tyr hook` needs Tyr installed in the project (`npm i -D tyr-agent`); the `--no` stops npx from downloading the unrelated `tyr` package from npm.
   </Accordion>
 
   <Accordion title="LLM review never runs">

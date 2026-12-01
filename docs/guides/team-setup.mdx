@@ -43,7 +43,7 @@ API keys never go in `settings.json`. Tyr refuses to write `ai.apiKey` there, an
 
   <Step title="Share the Claude Code hooks">
     ```bash
-    tyr hooks install --shared --command "npx tyr hook"
+    tyr hooks install --shared --command "npx --no tyr hook"
     ```
 
     This writes `.claude/settings.json`, which Claude Code applies to everyone working on the repository. Use a portable command: the default is an absolute path that only works on your machine.

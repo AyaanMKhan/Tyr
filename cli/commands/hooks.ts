@@ -297,7 +297,7 @@ twice in a row), and "off" turns this off.
 
 Examples:
   $ tyr hooks install              Just for you (settings.local.json)
-  $ tyr hooks install --shared --command "npx tyr hook"
+  $ tyr hooks install --shared --command "npx --no tyr hook"
                                    For the whole team (settings.json, committed)
   $ tyr hooks status
   $ tyr hooks uninstall`,
@@ -319,12 +319,12 @@ adding more. A file that is not valid JSON is not touched (exit 4).
 The default command runs this copy of Tyr by absolute path, so it works in a
 development checkout and when "tyr" is not on the PATH Claude Code sees. That
 path is specific to this machine: for --shared, pass a command that works for
-everyone, such as --command "npx tyr hook" or --command "tyr hook".
+everyone, such as --command "npx --no tyr hook" or --command "tyr hook".
 
 Examples:
   $ tyr hooks install
   $ tyr hooks install --command "tyr hook"
-  $ tyr hooks install --shared --command "npx tyr hook"
+  $ tyr hooks install --shared --command "npx --no tyr hook"
   $ tyr hooks install --json      { ok, root, file, changed, events, command, warnings }`,
         )
         .action(async (options: InstallOptions, command: Command) => {
@@ -342,7 +342,7 @@ Examples:
             if (scope === "shared" && options.command === undefined) {
                 warnings.push(
                     `${shown(root, file)} is shared, but the installed command points at ${CLI_SCRIPT} on this machine; ` +
-                        `re-run with --command "npx tyr hook" (or "tyr hook") so it works for everyone`,
+                        `re-run with --command "npx --no tyr hook" (or "tyr hook") so it works for everyone`,
                 );
             }
             const other = await hooksStatus(claudeSettingsFile(root, scope === "shared" ? "local" : "shared"));

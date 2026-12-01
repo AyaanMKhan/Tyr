@@ -35,9 +35,9 @@ tyr hooks status
 | | Command | File | Committed |
 | --- | --- | --- | --- |
 | **Personal** (default) | `tyr hooks install` | `.claude/settings.local.json` | No |
-| **Team** | `tyr hooks install --shared --command "npx tyr hook"` | `.claude/settings.json` | Yes |
+| **Team** | `tyr hooks install --shared --command "npx --no tyr hook"` | `.claude/settings.json` | Yes |
 
-By default the hook runs the exact Tyr you installed from, by absolute path. That path only exists on your machine, so for a shared install pass a portable `--command` such as `"npx tyr hook"` or `"tyr hook"`.
+By default the hook runs the exact Tyr you installed from, by absolute path. That path only exists on your machine, so for a shared install pass a portable `--command` such as `"npx --no tyr hook"` or `"tyr hook"`.
 
 <Tip>
 Claude Code keeps `settings.local.json` personal. If your `.gitignore` doesn't exclude it, Tyr warns you.

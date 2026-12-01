@@ -18,7 +18,7 @@ tyr hooks install [--shared] [--command <cmd>]
 | Option | Effect |
 | --- | --- |
 | `--shared` | Write `.claude/settings.json` (committed, applies to everyone) instead of `.claude/settings.local.json` (personal) |
-| `--command <cmd>` | The command Claude Code runs. Default: `node "<path to this Tyr>" hook`. Use a portable command such as `"npx tyr hook"` with `--shared` |
+| `--command <cmd>` | The command Claude Code runs. Default: `node "<path to this Tyr>" hook`. Use a portable command such as `"npx --no tyr hook"` with `--shared` |
 
 Tyr's entries are merged into the file. Other settings and hooks are untouched, and installing again does nothing. If the file isn't valid JSON, Tyr leaves it alone and exits with code 4.
 

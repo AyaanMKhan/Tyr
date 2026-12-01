@@ -920,7 +920,7 @@ The `# tyr:claude-hook` comment is how Tyr finds its own entries again. `matcher
 
 **Where:** by default `.claude/settings.local.json`, which is personal (Claude Code keeps it out of version control; Tyr warns if your `.gitignore` does not). `--shared` writes `.claude/settings.json`, which is committed and applies to everyone working on the repository.
 
-**Which command:** by default the absolute path of the Tyr you ran, as `node "<path>/dist/cli/index.js" hook`. That works from a development checkout and when `tyr` is not on the `PATH` Claude Code sees, but the path only exists on your machine, so with `--shared` Tyr warns unless you choose a portable command: `tyr hooks install --shared --command "npx tyr hook"` (or `"tyr hook"`).
+**Which command:** by default the absolute path of the Tyr you ran, as `node "<path>/dist/cli/index.js" hook`. That works from a development checkout and when `tyr` is not on the `PATH` Claude Code sees, but the path only exists on your machine, so with `--shared` Tyr warns unless you choose a portable command: `tyr hooks install --shared --command "npx --no tyr hook"` (or `"tyr hook"`).
 
 ### What is recorded
 
