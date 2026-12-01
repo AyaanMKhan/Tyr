@@ -54,3 +54,39 @@ jobs:
             - name: Smoke-test the built CLI
               run: node dist/cli/index.js --version
             - run: npm run test:ci
+
+    # PLANNING.md 2.20: the published tarball installs globally and `tyr` runs
+    # from PATH on every OS (catches a missing file in "files", a broken bin or
+    # shebang, and runtime paths that only resolve inside the repo).
+    package:
+        name: Package (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, macos-latest, windows-latest]
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm pack --pack-destination "${{ runner.temp }}"
+            - name: Install the tarball globally
+              shell: bash
+              run: npm install -g "${{ runner.temp }}"/tyr-agent-*.tgz
+            - name: Run tyr from PATH in a fresh repo
+              shell: bash
+              working-directory: ${{ runner.temp }}
+              run: |
+                  tyr --version
+                  mkdir smoke && cd smoke
+                  git init -q
+                  echo '{"name":"smoke","scripts":{"test":"node -e \"\""}}' > package.json
+                  tyr init --no-color
+                  tyr status --json > status.json
+                  node -e "const s=require('./status.json'); if (s.initialized !== true) { console.error(s); process.exit(1) }"
+                  tyr start
+                  tyr stop

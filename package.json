@@ -1,7 +1,39 @@
 {
-    "name": "tyr",
+    "name": "tyr-agent",
     "version": "1.0.0",
-    "description": "A persistent, background engineering manager and reviewer for AI-assisted codebases.",
+    "description": "A background engineering manager and reviewer for Claude Code: watches your repo, runs your checks, reviews diffs and flags regressions.",
+    "keywords": [
+        "cli",
+        "claude-code",
+        "code-review",
+        "developer-tools",
+        "ci",
+        "regressions",
+        "agents"
+    ],
+    "homepage": "https://github.com/AyaanMKhan/Tyr#readme",
+    "bugs": {
+        "url": "https://github.com/AyaanMKhan/Tyr/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/AyaanMKhan/Tyr.git"
+    },
+    "license": "MIT",
+    "author": "Ayaan Khan",
+    "type": "module",
+    "bin": {
+        "tyr": "dist/cli/index.js"
+    },
+    "files": [
+        "dist/cli",
+        "!dist/**/*.map",
+        "README.md",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
     "scripts": {
         "clean": "node -e \"for (const d of ['dist','.test-build']) require('fs').rmSync(d,{recursive:true,force:true})\"",
         "build": "tsc",
@@ -15,30 +47,6 @@
         "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
         "prepare": "npm run build",
         "prepublishOnly": "npm run check && npm run clean && npm run build"
-    },
-    "bin": {
-        "tyr": "dist/cli/index.js"
-    },
-    "files": [
-        "dist"
-    ],
-    "engines": {
-        "node": ">=22"
-    },
-    "keywords": [
-        "cli",
-        "npmtool"
-    ],
-    "type": "module",
-    "author": "Ayaan Khan",
-    "license": "MIT",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/AyaanMKhan/Tyr.git"
-    },
-    "homepage": "https://github.com/AyaanMKhan/Tyr#readme",
-    "bugs": {
-        "url": "https://github.com/AyaanMKhan/Tyr/issues"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.9.0",
