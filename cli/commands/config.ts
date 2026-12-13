@@ -61,8 +61,9 @@ Settings resolve in layers, later winning:
 and where it came from. "set" and "unset" change the project's
 .tyr/settings.json, which is committed and shared with your team; add
 --global to change your per-user config (~/.config/tyr/config.json) instead.
-The API key (ai.apiKey) is a secret: it can only go in the global config or
-the environment, and is shown masked (sk-…abcd) unless you pass --reveal.
+The API key (ai.apiKey) and the webhook URLs (notifications.slackWebhook,
+notifications.webhook) are secrets: they can only go in the global config or
+the environment, and are shown masked (sk-…abcd) unless you pass --reveal.
 
 Prefer editing by hand? "tyr config path" prints the file to open.
 
@@ -210,8 +211,8 @@ created on first use with owner-only permissions.
 
 Only the one key changes. If the file is malformed, from a newer Tyr, or has
 other invalid or unknown keys that a rewrite would drop, nothing is written
-and Tyr exits 4 (CONFIG) so you can fix it by hand. ai.apiKey is refused
-without --global: .tyr/settings.json is committed. Pass "${STDIN_VALUE}" as the value
+and Tyr exits 4 (CONFIG) so you can fix it by hand. Secrets (ai.apiKey,
+webhook URLs) are refused without --global: .tyr/settings.json is committed. Pass "${STDIN_VALUE}" as the value
 to keep a key out of your shell history.
 
 If a higher layer still overrides the key (a TYR_* variable in this shell,

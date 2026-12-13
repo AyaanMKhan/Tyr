@@ -50,7 +50,7 @@ cli/
 ├── ui/                        all terminal output (reporter, status view, watch panel, prompts)
 ├── agents/                    tool-using model runs, safety gate, worktrees, corrections
 ├── engine/                    policy: when to run checks, what a result means, what to report
-├── integrations/              delivery to the outside world (terminal, desktop, ...)
+├── integrations/              delivery to the outside world (notifications, webhooks, GitHub)
 └── core/                      infrastructure: .tyr/ storage, git, watchers, journal, settings
 ```
 
@@ -115,7 +115,7 @@ These hold everywhere below `commands/` and are what make the code testable:
   validates them and `core/migrate.ts` upgrades old ones.
 - Settings resolve **default < global (`~/.config/tyr/config.json`) <
   project (`.tyr/settings.json`) < `TYR_*` env** (`core/settings.ts`). API
-  keys are only accepted from the global or env layer, never the committed one.
+  keys and webhook URLs are only accepted from the global or env layer, never the committed one.
 
 ## The event journal (IPC)
 
@@ -167,7 +167,12 @@ Event kinds are listed in [`docs/reference/events.mdx`](docs/reference/events.md
    corrections that `tyr hook` feeds back to Claude Code (`agents.correct`).
 
 `tyr run` reuses step 4 onwards in the foreground through the same
-`runCheckPass`, and records itself as a `run` report.
+`runCheckPass`, and records itself as a `run` report. It notifies only with
+`--notify`.
+
+`tyr github` publishes one of those reports through the `gh` CLI
+(`integrations/github.ts`). Only the command calls it: the daemon and agents
+never publish.
 
 ## Agents
 

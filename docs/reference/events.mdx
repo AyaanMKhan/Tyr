@@ -38,6 +38,17 @@ Everything Tyr observes or does is appended to `.tyr/state/events.jsonl`, one JS
 | `daemon.warning` | A watcher fell back to polling | `watcher`, `mode`, `reason` |
 | `daemon.pong` | Reply to a ping from the CLI | |
 | `review.completed` | A [review](/guides/review) finished | `trigger`, `counts` (by severity), `total`, `regressions`, `new`, `resolved`, `reportId`, `top` (up to 5 findings) |
+| `notification` | Tyr sent a [notification](/guides/notifications) | `title`, `body`, `severity`, `targets`, `delivered`, `failed` |
+
+## Your actions
+
+Source `user`.
+
+| Kind | When | `data` |
+| --- | --- | --- |
+| `run.started` | [`tyr run`](/cli/run) began | `prompt` (preview), `mode` |
+| `run.completed` | It ended | `runId`, `mode`, `status`, `durationMs`, `findings`, `reportId` |
+| `github.comment`, `github.check`, `github.issue` | [`tyr github`](/cli/github) published a report | `reportId`, `url`, and what was created or updated |
 
 ## Git
 

@@ -1,0 +1,131 @@
+---
+title: "tyr github"
+description: "Publish a report to GitHub: a pull request comment, a check on the commit, or an issue."
+---
+
+```bash
+tyr github status
+tyr github comment [pr] [options]
+tyr github check [options]
+tyr github issue [options]
+```
+
+Takes a [report](/guides/reports) Tyr already wrote and publishes it. Nothing goes to GitHub unless you run one of these commands: the background process and the agents never publish.
+
+## Before you start
+
+Tyr uses the [GitHub CLI](https://cli.github.com) and its login, so it never sees your token.
+
+```bash
+gh auth login
+tyr github status
+```
+
+```text
+✓ Repository: you/my-app
+✓ Pull request: #42 (open) https://github.com/you/my-app/pull/42
+✓ Report: 20261213-180754-run-check-everything (3/4 checks passed, 1 error)
+```
+
+## Publish
+
+```bash
+tyr run "check everything"
+tyr github comment --dry-run      # look first; sends nothing
+tyr github comment
+```
+
+By default Tyr publishes the newest review or `tyr run` report. Answers to questions and runs that didn't finish are skipped, because they say nothing about the code.
+
+### comment
+
+Comments on a pull request: the one for your current branch, or the number you give. The next time, Tyr updates its comment instead of adding another. It warns you when the report is for a different commit than the pull request's latest.
+
+### check
+
+Marks the commit that was checked as passed or failed.
+
+- **In GitHub Actions** it creates a check run, with annotations on the lines that have findings.
+- **With your own login** it sets a commit status, because GitHub only lets apps create check runs.
+
+The commit has to be pushed. If you had uncommitted changes when the report was made, Tyr refuses, since the result doesn't describe the commit. Commit and run the checks again, or pass `--allow-dirty`.
+
+### issue
+
+Opens an issue with the findings. If one you opened with Tyr is still open for the same findings, Tyr links to it instead. Line numbers are ignored when comparing, so moved code doesn't count as new.
+
+## Options
+
+| Option | Applies to | Effect |
+| --- | --- | --- |
+| `--dry-run` | all | Print what would be sent, and send nothing |
+| `--report <id>` | all | Publish this report: a file name in `.tyr/reports/`, without its extension |
+| `-R`, `--repo <owner/name>` | all | Use this repository instead of the one `gh` picks. `comment` then needs a number |
+| `--new` | `comment`, `issue` | Add a new one even if Tyr's earlier one exists |
+| `--as <auto\|check-run\|status>` | `check` | Choose what to create. `auto` tries a check run, then a status |
+| `--allow-dirty` | `check` | Publish a report that covers uncommitted changes |
+| `--title <title>` | `issue` | Set the title |
+| `-l`, `--label <label>` | `issue` | Add a label. Repeatable |
+
+With `--json`, each command prints one object with `ok`, `reportId`, `url` and what was done.
+
+## What is published
+
+The checks, their results, and each finding with its file, line and detail. Your prompt and the model's answers stay on your machine.
+
+Finding text comes from your tools and code. Tyr masks likely secrets, removes your project's path and disables @mentions before it posts.
+
+<Warning>
+On a public repository, everyone can read what you publish. Run with `--dry-run` first if you aren't sure.
+</Warning>
+
+## In GitHub Actions
+
+Tyr isn't on npm yet, so this workflow builds it from source. It assumes a Node project whose `.tyr/tyr.json` is committed.
+
+```yaml
+name: Tyr
+on: pull_request
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  tyr:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The pull request's own commit, not the merge commit GitHub makes
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Install Tyr
+        run: |
+          git clone --depth 1 https://github.com/AyaanMKhan/Tyr.git "$RUNNER_TEMP/tyr"
+          cd "$RUNNER_TEMP/tyr" && npm ci && npm link
+      - run: tyr run "check everything"
+      - if: always()
+        run: |
+          tyr github check
+          tyr github comment ${{ github.event.pull_request.number }}
+```
+
+- `tyr run` fails the job when a check fails. `if: always()` publishes the result anyway.
+- The diff rules look at uncommitted changes, and CI has none, so this publishes check results and not a review of the pull request.
+- Pull requests from forks get a read-only token, so publishing fails there. Don't switch to `pull_request_target` to get around that: it would run a stranger's code with your repository's permissions.
+
+## Exit codes
+
+| Code | When |
+| --- | --- |
+| 0 | Published, or already there. The report itself may say "failed" |
+| 1 | `gh` is missing or not logged in, GitHub refused, or there is nothing to publish |
+| 2 | Unknown report, or a bad pull request number |
+| 3 | The project isn't initialized |

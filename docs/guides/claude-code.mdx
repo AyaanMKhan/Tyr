@@ -74,9 +74,23 @@ The journal is a local file under `.tyr/state/`, which is never committed. Tyr s
 - **File contents and tool output are never stored.** Tyr records which file or command, not what was written or returned.
 - **Likely secrets are masked** wherever text is kept: API keys, GitHub and Slack tokens, AWS key IDs, JWTs, and values after `password=`, `token:` or `Authorization:`. This is pattern matching, so treat it as a safety net.
 
+## Tyr can answer back
+
+When a check fails or the review finds a serious problem, Tyr adds it to Claude's context at the next prompt, tool result or session start. Claude then knows about the failure without you pasting it. Each problem is delivered once. The `agents.correct` setting controls this:
+
+| Value | What Tyr does |
+| --- | --- |
+| `context` (default) | Adds open problems to Claude's context |
+| `block` | Also asks Claude to fix `error` and `critical` problems before it stops, at most twice in a row |
+| `off` | Records only, never answers |
+
+```bash
+tyr config set agents.correct off
+```
+
 ## It never gets in Claude's way
 
-The hook always exits 0 and prints nothing. Claude Code treats certain exit codes and output as instructions, so a recording problem could otherwise change the session. The hook also:
+The hook always exits 0 and prints nothing except those corrections. Claude Code treats certain exit codes and output as instructions, so a recording problem could otherwise change the session. The hook also:
 
 - gives up after a few seconds,
 - skips projects without a `.tyr/`,

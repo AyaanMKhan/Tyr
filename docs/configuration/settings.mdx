@@ -42,7 +42,10 @@ See [`tyr config`](/cli/config) for every subcommand.
 | `ai.apiKey` | string | not set | Anthropic API key. **Secret**: global config or environment only |
 | `agent.permission` | `read-only` \| `suggest` \| `edit` | `suggest` | Reserved for corrective agents. *Not read yet*: what an agent run may do is decided by the `tyr run --agent` flags (`--apply`, `--isolate`, `--yes`) |
 | `agents.correct` | `off` \| `context` \| `block` | `context` | Feed problems back into a live Claude Code session through its hooks: `context` adds them to Claude's context, `block` also asks Claude to fix serious ones before it stops (at most twice in a row), `off` never answers |
-| `notifications.targets` | list | `["terminal"]` | Where the background process sends notifications (regressions, new serious problems, recoveries): `terminal` (highlighted in `tyr watch`, with a bell) and `desktop` (native notification). Slack and webhooks are not supported yet. Test with `tyr notify` |
+| `notifications.targets` | list | `["terminal"]` | Where [notifications](/guides/notifications) go: `terminal`, `desktop`, `slack`, `webhook` or `webhook:https://…` |
+| `notifications.minSeverity` | `info` \| `warning` \| `error` | `info` | The background process only notifies about this severity and above |
+| `notifications.slackWebhook` | string | not set | Slack incoming webhook URL for the `slack` target. **Secret**: global config or environment only |
+| `notifications.webhook` | string | not set | URL for the `webhook` target. **Secret**: global config or environment only |
 
 For lists on the command line, use commas, or `none` for an empty list:
 
@@ -88,6 +91,8 @@ Tyr creates the global file with mode `600`. It warns if a file holding a key ca
 ```bash
 tyr config set --global ai.apiKey -     # read from stdin, stays out of shell history
 ```
+
+The webhook URLs (`notifications.slackWebhook`, `notifications.webhook`) are secrets too, because anyone who has one can post to it. The same storage and masking rules apply.
 
 ## Editing by hand
 

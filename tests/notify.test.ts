@@ -8,7 +8,8 @@ import * as assert from "node:assert/strict";
 import type { TyrEvent, TyrEventInput } from "../cli/core/events.js";
 import { desktopCommand, showDesktopNotification, WINDOWS_TOAST_APP_ID, type SpawnSpec } from "../cli/integrations/desktop.js";
 import { createNotifier, deliverNotification, parseTargets, type TyrNotification } from "../cli/integrations/notify.js";
-import { passNotification } from "../cli/engine/alerts.js";
+import { slackPayload, webhookPayload, webhookUrlProblem, type FetchLike } from "../cli/integrations/webhook.js";
+import { passNotification, runNotification } from "../cli/engine/alerts.js";
 import type { EngineFinding } from "../cli/engine/findings.js";
 import type { EngineState, Problem } from "../cli/engine/model.js";
 import { emptyEngineState } from "../cli/engine/repo-state.js";
@@ -37,11 +38,12 @@ const NOTE: TyrNotification = { title: "Tyr: test regressed", message: "test reg
 /* parseTargets */
 
 test("parseTargets keeps known targets once, case-insensitively, and lists the rest", () => {
-    assert.deepEqual(parseTargets(["Desktop", "terminal", "desktop", " ", "slack", "webhook:https://x"]), {
-        targets: ["desktop", "terminal"],
-        unsupported: ["slack", "webhook:https://x"],
+    assert.deepEqual(parseTargets(["Desktop", "terminal", "desktop", " ", "Slack", "Webhook:https://x/PathCase", "webhook"]), {
+        targets: ["desktop", "terminal", "slack", "webhook"],
+        webhookUrls: ["https://x/PathCase"],
+        unsupported: [],
     });
-    assert.deepEqual(parseTargets([]), { targets: [], unsupported: [] });
+    assert.deepEqual(parseTargets([]), { targets: [], webhookUrls: [], unsupported: [] });
 });
 
 /* deliverNotification */
@@ -49,13 +51,18 @@ test("parseTargets keeps known targets once, case-insensitively, and lists the r
 test("deliver: desktop and terminal both succeed; the event records targets and delivery", async () => {
     const { events, journal } = fakeJournal();
     const shown: { title: string; urgency?: string }[] = [];
-    const result = await deliverNotification("/r", NOTE, ["terminal", "desktop"], {
-        journal,
-        desktop: async (note) => {
-            shown.push(note);
-            return { ok: true };
+    const result = await deliverNotification(
+        "/r",
+        NOTE,
+        { targets: ["terminal", "desktop"] },
+        {
+            journal,
+            desktop: async (note) => {
+                shown.push(note);
+                return { ok: true };
+            },
         },
-    });
+    );
     assert.equal(result.sent, true);
     assert.deepEqual(result.results, [
         { target: "desktop", ok: true },
@@ -71,13 +78,18 @@ test("deliver: desktop and terminal both succeed; the event records targets and 
 
 test("deliver: a failing desktop and unsupported targets are reported, still journaled", async () => {
     const { events, journal } = fakeJournal();
-    const result = await deliverNotification("/r", { ...NOTE, severity: "info" }, ["desktop", "slack"], {
-        journal,
-        desktop: async () => ({ ok: false, reason: "notify-send not found" }),
-    });
+    const result = await deliverNotification(
+        "/r",
+        { ...NOTE, severity: "info" },
+        { targets: ["desktop", "pager"] },
+        {
+            journal,
+            desktop: async () => ({ ok: false, reason: "notify-send not found" }),
+        },
+    );
     assert.deepEqual(result.results, [
         { target: "desktop", ok: false, reason: "notify-send not found" },
-        { target: "slack", ok: false, reason: "not supported yet (terminal and desktop are)" },
+        { target: "pager", ok: false, reason: "unknown target (known: terminal, desktop, slack, webhook)" },
     ]);
     assert.equal(events.length, 1);
     assert.deepEqual(events[0]!.data!.targets, ["desktop"]);
@@ -86,18 +98,117 @@ test("deliver: a failing desktop and unsupported targets are reported, still jou
 
 test("deliver: a desktop sender that throws becomes a failed result", async () => {
     const { journal } = fakeJournal();
-    const result = await deliverNotification("/r", NOTE, ["desktop"], {
-        journal,
-        desktop: async () => {
-            throw new Error("boom");
+    const result = await deliverNotification(
+        "/r",
+        NOTE,
+        { targets: ["desktop"] },
+        {
+            journal,
+            desktop: async () => {
+                throw new Error("boom");
+            },
         },
-    });
+    );
     assert.deepEqual(result.results, [{ target: "desktop", ok: false, reason: "boom" }]);
 });
 
 test("deliver: terminal fails when the journal cannot be written", async () => {
-    const result = await deliverNotification("/r", NOTE, ["terminal"], { journal: async () => null });
+    const result = await deliverNotification("/r", NOTE, { targets: ["terminal"] }, { journal: async () => null });
     assert.deepEqual(result.results, [{ target: "terminal", ok: false, reason: "could not write the event journal" }]);
+});
+
+/* Slack and webhooks */
+
+/** Records requests and answers each with `status` and `body`. */
+function fakeFetch(status = 200, body = "ok") {
+    const calls: { url: string; init: RequestInit; body: Record<string, unknown> }[] = [];
+    const fetch: FetchLike = async (url, init) => {
+        calls.push({ url, init, body: JSON.parse(String(init.body)) as Record<string, unknown> });
+        return new Response(body, { status });
+    };
+    return { calls, fetch };
+}
+
+const SLACK_URL = "https://hooks.slack.test/services/T0/B0/s3cr3tpath";
+
+test("deliver: slack and webhooks post to their URLs; results and the journal never hold a URL", async () => {
+    const { events, journal } = fakeJournal();
+    const { calls, fetch } = fakeFetch();
+    const result = await deliverNotification(
+        "/home/me/app",
+        { ...NOTE, data: { opened: [] } },
+        { targets: ["slack", "webhook", "webhook:https://in.line.test/p4th"], slackWebhook: SLACK_URL, webhook: "https://w.test/t0ken" },
+        { journal, webhookOptions: { fetch } },
+    );
+    assert.deepEqual(result.results, [
+        { target: "slack", ok: true },
+        { target: "webhook", ok: true },
+        { target: "webhook:in.line.test", ok: true },
+    ]);
+    assert.deepEqual(calls.map((c) => c.url).sort(), [SLACK_URL, "https://in.line.test/p4th", "https://w.test/t0ken"].sort());
+    assert.ok(calls.every((c) => c.init.redirect === "manual" && c.init.method === "POST"));
+    const generic = calls.find((c) => c.url.includes("w.test"))!.body;
+    assert.equal(generic.source, "tyr");
+    assert.equal(generic.project, "app", "the directory name, not its path");
+    assert.equal(generic.severity, "error");
+    assert.deepEqual(events[0]!.data!.targets, ["slack", "webhook", "webhook:in.line.test"]);
+    assert.doesNotMatch(JSON.stringify([events, result.results]), /s3cr3tpath|t0ken|p4th/);
+});
+
+test("deliver: a target without its URL, or with an unusable one, says why without quoting it", async () => {
+    const { journal } = fakeJournal();
+    const { calls, fetch } = fakeFetch();
+    const { results } = await deliverNotification(
+        "/r",
+        NOTE,
+        { targets: ["slack", "webhook", "webhook:http://h.test/t0ken", "slack:https://x/t0ken", "https://x/t0ken"], webhook: "http://h.test/t0ken" },
+        { journal, webhookOptions: { fetch } },
+    );
+    assert.equal(calls.length, 0);
+    assert.ok(results.every((r) => !r.ok));
+    const text = JSON.stringify(results);
+    assert.match(text, /notifications\.slackWebhook is not set/);
+    assert.match(text, /must be an https/);
+    assert.doesNotMatch(text, /t0ken/);
+});
+
+test("deliver: HTTP errors, redirects and network failures become reasons", async () => {
+    const { journal } = fakeJournal();
+    const send = async (target: string, fetch: FetchLike) =>
+        (
+            await deliverNotification(
+                "/r",
+                NOTE,
+                { targets: [target], slackWebhook: SLACK_URL, webhook: "https://w.test/t0ken" },
+                { journal, webhookOptions: { fetch } },
+            )
+        ).results[0];
+    assert.deepEqual(await send("slack", fakeFetch(403, "invalid_token").fetch), { target: "slack", ok: false, reason: "HTTP 403 (invalid_token)" });
+    assert.deepEqual(await send("webhook", fakeFetch(404, "Cannot POST /t0ken").fetch), { target: "webhook", ok: false, reason: "HTTP 404" });
+    assert.deepEqual(await send("webhook", fakeFetch(302).fetch), { target: "webhook", ok: false, reason: "HTTP 302: redirects are not followed" });
+    const refused = async () => {
+        throw Object.assign(new TypeError("fetch failed https://w.test/t0ken"), { cause: { code: "ECONNREFUSED" } });
+    };
+    assert.deepEqual(await send("webhook", refused), { target: "webhook", ok: false, reason: "could not connect (ECONNREFUSED)" });
+    const slow = async () => {
+        throw new DOMException("t", "TimeoutError");
+    };
+    assert.deepEqual(await send("webhook", slow), { target: "webhook", ok: false, reason: "no answer within 5s" });
+});
+
+test("webhook text: Slack mentions are defused and likely secrets masked", () => {
+    const note = { title: "a <!channel> & b", message: "token=hunter2hunter2\nsecond", severity: "error" as const };
+    const { text } = slackPayload("/x/app", note);
+    assert.match(text, /a &lt;!channel&gt; &amp; b/);
+    assert.match(text, /\(app\)\ntoken=\[redacted\]\nsecond$/);
+    assert.equal(webhookPayload("/x/app", note, new Date(0)).message, "token=[redacted]\nsecond");
+});
+
+test("webhookUrlProblem: https anywhere, http only on this machine", () => {
+    assert.equal(webhookUrlProblem("https://x.test/a"), null);
+    assert.equal(webhookUrlProblem("http://localhost:8080/a"), null);
+    assert.equal(webhookUrlProblem("http://127.0.0.1/a"), null);
+    for (const bad of ["http://x.test", "http://localhost.x.test", "file:///etc/passwd", "nope"]) assert.notEqual(webhookUrlProblem(bad), null, bad);
 });
 
 /* createNotifier */
@@ -105,7 +216,7 @@ test("deliver: terminal fails when the journal cannot be written", async () => {
 test("notifier: the same key is dropped within the cooldown and sent again after it", async () => {
     const { events, journal } = fakeJournal();
     let now = 0;
-    const notifier = createNotifier("/r", { targets: async () => ["terminal"], journal, now: () => now, cooldownMs: 1000 });
+    const notifier = createNotifier("/r", { config: async () => ({ targets: ["terminal"] }), journal, now: () => now, cooldownMs: 1000 });
     assert.equal((await notifier.notify(NOTE)).sent, true);
     assert.equal((await notifier.notify(NOTE)).dropped, "duplicate");
     assert.equal((await notifier.notify({ ...NOTE, key: "k2" })).sent, true, "other news still goes out");
@@ -117,7 +228,7 @@ test("notifier: the same key is dropped within the cooldown and sent again after
 test("notifier: at most maxPerWindow per window", async () => {
     const { journal } = fakeJournal();
     let now = 0;
-    const notifier = createNotifier("/r", { targets: async () => ["terminal"], journal, now: () => now, maxPerWindow: 2, windowMs: 100 });
+    const notifier = createNotifier("/r", { config: async () => ({ targets: ["terminal"] }), journal, now: () => now, maxPerWindow: 2, windowMs: 100 });
     assert.equal((await notifier.notify({ ...NOTE, key: "a" })).sent, true);
     assert.equal((await notifier.notify({ ...NOTE, key: "b" })).sent, true);
     assert.equal((await notifier.notify({ ...NOTE, key: "c" })).dropped, "rate-limited");
@@ -127,10 +238,10 @@ test("notifier: at most maxPerWindow per window", async () => {
 
 test("notifier: empty or unreadable targets send nothing", async () => {
     const { events, journal } = fakeJournal();
-    const empty = createNotifier("/r", { targets: async () => [], journal });
+    const empty = createNotifier("/r", { config: async () => ({ targets: [] }), journal });
     assert.equal((await empty.notify(NOTE)).dropped, "no-targets");
     const broken = createNotifier("/r", {
-        targets: async () => {
+        config: async () => {
             throw new Error("bad settings");
         },
         journal,
@@ -144,7 +255,7 @@ test("notifier: a broken target is reported once until it works again", async ()
     const failures: string[] = [];
     let works = false;
     const notifier = createNotifier("/r", {
-        targets: async () => ["desktop"],
+        config: async () => ({ targets: ["desktop"] }),
         journal,
         desktop: async () => (works ? { ok: true } : { ok: false, reason: "no display" }),
         onFailure: (failure) => failures.push(failure.reason),
@@ -157,6 +268,17 @@ test("notifier: a broken target is reported once until it works again", async ()
     works = false;
     await notifier.notify({ ...NOTE, key: "4" });
     assert.deepEqual(failures, ["no display", "no display"]);
+});
+
+test("notifier: news below minSeverity is dropped and does not start a cooldown", async () => {
+    const { events, journal } = fakeJournal();
+    let minSeverity: "info" | "warning" | "error" = "warning";
+    const notifier = createNotifier("/r", { config: async () => ({ targets: ["terminal"], minSeverity }), journal });
+    assert.equal((await notifier.notify({ ...NOTE, severity: "info" })).dropped, "below-severity");
+    assert.equal((await notifier.notify({ ...NOTE, key: "w", severity: "warning" })).sent, true);
+    minSeverity = "info";
+    assert.equal((await notifier.notify({ ...NOTE, severity: "info" })).sent, true, "the setting is read at send time");
+    assert.equal(events.length, 2);
 });
 
 /* desktop commands */
@@ -276,6 +398,17 @@ test("alerts: long news is cut to three lines plus a count", () => {
     const lines = note.message.split("\n");
     assert.equal(lines.length, 4);
     assert.equal(lines[3], "+1 more (tyr status)");
+});
+
+test("runNotification: severity follows the run's status and the prompt is clipped", () => {
+    const run = { id: "x1", prompt: `fix\n${"y".repeat(200)}`, summary: "2/3 checks passed", intent: { mode: "agent" as const, role: "fixer", task: "t" } };
+    const failed = runNotification({ ...run, status: "failed" });
+    assert.equal(failed.severity, "error");
+    assert.equal(failed.title, "Tyr: run found problems");
+    assert.ok(failed.message.startsWith('2/3 checks passed\n"fix yyy'));
+    assert.ok(failed.message.length < 120);
+    assert.equal(failed.key, "run:x1");
+    assert.equal(runNotification({ ...run, status: "succeeded" }).severity, "info");
 });
 
 /* tyr watch rendering */

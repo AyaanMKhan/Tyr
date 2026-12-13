@@ -25,7 +25,7 @@ checks, runs them, and keeps a model of the repository's health.
 
 - `cli/integrations/` is **delivery to the outside world** (see
   `integrations/INTEGRATIONS.md`): notifications to the terminal (through
-  the journal) and the desktop. Like `cli/core/` it knows nothing about the
+  the journal), the desktop, Slack and webhooks, and reports to GitHub. Like `cli/core/` it knows nothing about the
   engine; the engine decides *what* to say (`alerts.ts`) and hands it to a
   `Notifier`.
 
@@ -46,7 +46,7 @@ All four are inside `tsconfig.include` (`cli/**/*.ts`). The old top-level
 | `diff-review.ts`  | Heuristic diff review: secrets, deleted or skipped tests, risky patterns, oversized changes. Pure, rule registry. |
 | `llm-review.ts`   | Model review of a diff against CLAUDE.md, README and the tyr.json profile (`@anthropic-ai/sdk`, injectable client); never throws, skips without a key. |
 | `review.ts`       | Review pass: merges detector findings, marks regressions/new/resolved against the last pass (`.tyr/state/findings.json`), applies the severity threshold, writes a `review` report and journals `review.completed`. |
-| `alerts.ts`       | What a finished pass is worth telling the user: at most one notification per pass (regression, new failure, new serious diff finding, recovery). Pure. |
+| `alerts.ts`       | What a finished pass is worth telling the user: at most one notification per pass (regression, new failure, new serious diff finding, recovery), plus the one `tyr run --notify` sends. Pure. |
 | `engine.ts`       | Wires bus + scheduler + executor + repo state together, and sends each pass's alert to the notifier; started by the daemon. |
 
 ## Conventions

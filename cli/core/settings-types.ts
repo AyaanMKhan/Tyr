@@ -49,8 +49,16 @@ export interface TyrSettings {
         /** Model review of the diff against CLAUDE.md / README. Costs API calls; off by default. */
         llm: boolean;
     };
-    /** Where findings are sent, e.g. "terminal", "desktop", "webhook:https://…". */
-    notifications: { targets: string[] };
+    notifications: {
+        /** Where news is sent: "terminal", "desktop", "slack", "webhook" or "webhook:https://…". */
+        targets: string[];
+        /** The background process keeps quiet about anything below this. */
+        minSeverity: Severity;
+        /** URL behind the "slack" target. Secret: whoever has it can post to the channel. */
+        slackWebhook: string | null;
+        /** URL behind the bare "webhook" target. Secret, for URLs that carry a token. */
+        webhook: string | null;
+    };
     ai: {
         /** Model id used for reviews. */
         model: string;
@@ -65,7 +73,7 @@ export const DEFAULT_SETTINGS: TyrSettings = {
     agent: { permission: "suggest" },
     agents: { correct: "context" },
     review: { diff: true, llm: false },
-    notifications: { targets: ["terminal"] },
+    notifications: { targets: ["terminal"], minSeverity: "info", slackWebhook: null, webhook: null },
     ai: { model: "claude-opus-5-5", apiKey: null },
 };
 
@@ -117,6 +125,27 @@ export const SETTING_KEYS: readonly SettingKeySpec[] = [
         description: "Ask the model to review the diff on Claude Code Stop and on commit (needs ai.apiKey)",
     },
     { key: "notifications.targets", type: "string-list", env: "TYR_NOTIFY", description: "Comma-separated notification targets" },
+    {
+        key: "notifications.minSeverity",
+        type: "enum",
+        values: SEVERITIES,
+        env: "TYR_NOTIFY_MIN_SEVERITY",
+        description: "Lowest severity the background process notifies about",
+    },
+    {
+        key: "notifications.slackWebhook",
+        type: "nullable-string",
+        env: "TYR_SLACK_WEBHOOK",
+        secret: true,
+        description: 'Slack incoming webhook URL for the "slack" target (global config or env only)',
+    },
+    {
+        key: "notifications.webhook",
+        type: "nullable-string",
+        env: "TYR_WEBHOOK",
+        secret: true,
+        description: 'URL for the "webhook" target (global config or env only)',
+    },
     { key: "ai.model", type: "string", env: "TYR_MODEL", description: "Model used for reviews" },
     { key: "ai.apiKey", type: "nullable-string", env: "TYR_API_KEY", secret: true, description: "API key (global config or env only)" },
 ];

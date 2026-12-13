@@ -46,6 +46,9 @@ test("every settings key is read from its own variable", () => {
         TYR_REVIEW_DIFF: "false",
         TYR_REVIEW_LLM: "true",
         TYR_NOTIFY: "terminal, desktop",
+        TYR_NOTIFY_MIN_SEVERITY: "warning",
+        TYR_SLACK_WEBHOOK: "https://hooks.slack.test/a",
+        TYR_WEBHOOK: "https://hooks.test/b",
         TYR_MODEL: " claude-sonnet-5 ",
         TYR_API_KEY: "sk-test",
     });
@@ -56,7 +59,12 @@ test("every settings key is read from its own variable", () => {
         agent: { permission: "read-only" },
         agents: { correct: "block" },
         review: { diff: false, llm: true },
-        notifications: { targets: ["terminal", "desktop"] },
+        notifications: {
+            targets: ["terminal", "desktop"],
+            minSeverity: "warning",
+            slackWebhook: "https://hooks.slack.test/a",
+            webhook: "https://hooks.test/b",
+        },
         ai: { model: "claude-sonnet-5", apiKey: "sk-test" },
     });
     for (const spec of SETTING_KEYS) assert.equal(sources[spec.key], spec.env);
@@ -140,7 +148,7 @@ test("ENV_VARS lists every settings variable, the fallback and the global option
     }
     assert.equal(new Set(names).size, names.length);
     const secrets = ENV_VARS.filter((v) => v.secret).map((v) => v.name);
-    assert.deepEqual(secrets.sort(), ["ANTHROPIC_API_KEY", "TYR_API_KEY"]);
+    assert.deepEqual(secrets.sort(), ["ANTHROPIC_API_KEY", "TYR_API_KEY", "TYR_SLACK_WEBHOOK", "TYR_WEBHOOK"]);
 });
 
 /* ----------------------------- global options ----------------------------- */

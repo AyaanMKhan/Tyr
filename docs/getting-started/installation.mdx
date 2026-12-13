@@ -74,7 +74,7 @@ npm unlink -g tyr-agent
 
 ## Set an API key (optional)
 
-Tyr needs an Anthropic API key only for [model review](/guides/review#llm-review), which is off by default. If you already export `ANTHROPIC_API_KEY`, Tyr uses it. Otherwise, store a key in your per-user config. Reading it from stdin keeps it out of your shell history:
+Tyr needs an Anthropic API key only for the parts that call a model: [model review](/guides/review#llm-review) (off by default), questions to [`tyr run`](/cli/run#ask) and [agents](/cli/run#agents). If you already export `ANTHROPIC_API_KEY`, Tyr uses it. Otherwise, store a key in your per-user config. Reading it from stdin keeps it out of your shell history:
 
 ```bash
 tyr config set --global ai.apiKey -

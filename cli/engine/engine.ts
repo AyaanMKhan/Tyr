@@ -46,7 +46,7 @@ export interface EngineOptions {
     detectors?: ReviewDetectors;
     /**
      * Where pass outcomes are announced (cli/engine/alerts.ts). Default: a
-     * notifier reading `notifications.targets` at send time; false turns
+     * notifier reading the `notifications.*` settings at send time; false turns
      * notifications off (tests).
      */
     notifier?: Notifier | false;
@@ -67,7 +67,7 @@ export async function startEngine(root: string, options: EngineOptions = {}): Pr
             ? null
             : (options.notifier ??
               createNotifier(root, {
-                  targets: async () => (await resolveSettings({ root })).settings.notifications.targets,
+                  config: async () => (await resolveSettings({ root })).settings.notifications,
                   onFailure: (failure) => log("warn", `engine: notification to ${failure.target} failed: ${failure.reason}`),
               }));
 

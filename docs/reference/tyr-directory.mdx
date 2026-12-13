@@ -14,6 +14,7 @@ description: "Every file Tyr writes, what it's for, and whether it's committed."
     │   ├── state.json         # lifecycle: status, run count, last indexed commit
     │   ├── engine.json        # last and last-good check runs, open problems, working tree
     │   ├── findings.json      # every finding of the last review
+    │   ├── corrections.json   # problems queued for a live Claude Code session
     │   ├── events.jsonl       # the event journal (rotated: events.1.jsonl …)
     │   ├── scan.json          # file fingerprints from the last scan
     │   ├── daemon.pid         # while the background process runs
@@ -23,7 +24,7 @@ description: "Every file Tyr writes, what it's for, and whether it's committed."
     │   ├── tyr.log            # activity log (rotated at 1 MiB, 3 kept)
     │   └── daemon.log         # background process output (rotated at start)
     └── reports/
-        └── <date>-<time>-review-<title>.{json,md}
+        └── <date>-<time>-<kind>-<title>.{json,md}
 ```
 
 | Path | Purpose | Committed |
@@ -37,6 +38,16 @@ description: "Every file Tyr writes, what it's for, and whether it's committed."
 | `state/events.jsonl` | One JSON event per line. [Event kinds](/reference/events). Rotated at 5 MiB, 3 old files kept | No |
 | `logs/tyr.log` | Human-readable log, filtered by `--log-level` | No |
 | `reports/` | [Review reports](/guides/reports), JSON and Markdown | No |
+
+### state.json
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `initialized`, `running`, `stopped` or `error` |
+| `lastIndexedCommit`, `lastScanFileCount` | HEAD and file count at the last `tyr init`. [`tyr status`](/cli/status) measures drift from them |
+| `runCount`, `lastRunAt` | Counted each time the background process starts and on each `tyr run` |
+| `pid`, `startedAt` | The running background process |
+| `createdAt`, `updatedAt` | First and last write |
 
 ## Safety
 

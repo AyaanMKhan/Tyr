@@ -70,6 +70,7 @@ tyr status          # what Tyr knows right now
 | `tyr hooks install` / `uninstall` / `status` | Connect Tyr to Claude Code |
 | `tyr config` | View and change settings |
 | `tyr notify [message]` | Send a test notification |
+| `tyr github comment` / `check` / `issue` | Publish a report to GitHub through the `gh` CLI, only when you ask |
 
 Every command takes `--json`, `--quiet`, `--cwd <dir>` and `--debug`. The
 full reference is in [`docs/cli/`](docs/cli/).
@@ -85,8 +86,8 @@ full reference is in [`docs/cli/`](docs/cli/).
   tests, risky patterns and oversized changes. An optional model review
   checks the diff against your CLAUDE.md and README.
 - **Reports** are written to `.tyr/reports/` as JSON plus Markdown.
-  **Notifications** go to the terminal and the desktop on regressions, new
-  failures and recoveries.
+  **Notifications** go to the terminal, the desktop, Slack or a webhook on
+  regressions, new failures and recoveries.
 - **Agents** (`tyr run --agent`) run a reviewer, test-runner or fixer. Each
   has a permission ceiling and a path policy, asks before every change, and
   can work in an isolated git worktree. They need an Anthropic API key, and
@@ -95,11 +96,11 @@ full reference is in [`docs/cli/`](docs/cli/).
 ## Project status
 
 Tyr is usable end to end. [`PLANNING.md`](PLANNING.md) has the detailed
-checklist, and [`integrations/INTEGRATIONS.md`](integrations/INTEGRATIONS.md)
-tracks GitHub, Slack and webhook delivery. Known gaps:
+checklist. Known gaps:
 
 - The agent loop and the model review have only been tested against a
   scripted client, not the live API.
+- Posting to GitHub and Slack has only been tested against stand-ins.
 - The background process does not dispatch agents on its own.
 - An isolated fixer run leaves its changes uncommitted in its worktree.
 

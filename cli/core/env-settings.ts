@@ -74,8 +74,8 @@ function acceptsFor(spec: SettingKeySpec): string {
 /**
  * Every environment variable Tyr reads, in display order: one per settings
  * key (generated from SETTING_KEYS so the two cannot drift), the
- * ANTHROPIC_API_KEY fallback, then the global-option variables. README's
- * "Environment variables" table mirrors this list.
+ * ANTHROPIC_API_KEY fallback, then the global-option variables. The
+ * table in docs/configuration/environment-variables.mdx mirrors this list.
  */
 export const ENV_VARS: readonly EnvVarSpec[] = [
     ...SETTING_KEYS.flatMap((spec): EnvVarSpec[] => {

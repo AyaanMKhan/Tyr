@@ -1,0 +1,42 @@
+---
+title: "tyr notify"
+description: "Send a notification now, to check that your targets work."
+---
+
+```bash
+tyr notify [message] [options]
+```
+
+Sends one notification to `notifications.targets` and reports each target. The background process sends the same kind on its own when [something changes](/guides/notifications#when-tyr-notifies).
+
+## Options
+
+| Option | Effect |
+| --- | --- |
+| `-t`, `--target <target>` | Send here instead: `terminal`, `desktop`, `slack`, `webhook` or `webhook:https://…`. Repeatable, or comma-separated |
+| `--title <title>` | Notification title. Default `Tyr` |
+| `--severity <level>` | `info` (default), `warning` or `error` |
+
+## Examples
+
+```bash
+tyr notify                                   # test every configured target
+tyr notify -t desktop "Build is green"
+tyr notify -t slack,webhook --severity error "Deploy failed"
+```
+
+```text
+✓ desktop: sent
+! slack: HTTP 403 (invalid_token)
+✓ terminal: recorded; shown by tyr watch
+```
+
+It always sends: `notifications.minSeverity` and the limits on repeats don't apply.
+
+## Exit codes
+
+| Code | When |
+| --- | --- |
+| 0 | At least one target accepted it |
+| 1 | Every target failed |
+| 2 | There are no targets |

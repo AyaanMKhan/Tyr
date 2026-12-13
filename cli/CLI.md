@@ -12,11 +12,12 @@ in `docs/cli/`, and settings are in `docs/configuration/settings.mdx`.
 | `tyr config` | View and change settings |
 | `tyr hooks install` / `uninstall` / `status` | Connect Tyr to Claude Code |
 | `tyr notify [message]` | Send a notification to your targets now, to check they work |
+| `tyr github status` / `comment` / `check` / `issue` | Publish a report to GitHub through the `gh` CLI |
 
 ## `tyr run`
 
 ```
-tyr run <prompt> [--mode checks|review|ask] [--no-llm]
+tyr run <prompt> [--mode checks|review|ask] [--no-llm] [--notify]
 tyr run <prompt> --agent reviewer|test-runner|fixer [--apply] [--isolate] [-y|--yes] [--correct]
 ```
 
@@ -32,6 +33,7 @@ keywords.
 | `--apply` | Fixer: make the changes. Without it the fixer only describes them (dry run) |
 | `--isolate` | Work in a new worktree on a `tyr/<role>-<time>` branch under `.tyr/worktrees/` |
 | `-y`, `--yes` | With `--apply` in place: don't ask before each change |
+| `--notify` | Send a notification when the run ends (any route) |
 | `--correct` | Queue the agent's summary for a live Claude Code session |
 
 `--apply` in place asks before each change. Without a terminal (CI, a pipe,
@@ -62,7 +64,7 @@ removes every agent worktree and its `tyr/` branch, or only the one at
 ## `tyr notify`
 
 ```
-tyr notify [message] [-t|--target terminal|desktop ...] [--title <title>] [--severity info|warning|error]
+tyr notify [message] [-t|--target <target>]... [--title <title>] [--severity info|warning|error]
 ```
 
 Sends one notification now, to `notifications.targets` or the `--target`
@@ -70,4 +72,18 @@ list, and reports each target (`--json` for a machine-readable result).
 Exit 1 when no target accepted it, exit 2 when there are no targets. The
 background process sends the same kind of notification on its own when a
 check regresses, starts failing or recovers, or the diff review finds a new
-serious problem; see `integrations/INTEGRATIONS.md`.
+serious problem; see `integrations/INTEGRATIONS.md`. `--target` takes one
+target, or several separated by commas, and can be repeated.
+
+## `tyr github`
+
+```
+tyr github status
+tyr github comment [pr] [--new]
+tyr github check [--as auto|check-run|status] [--allow-dirty]
+tyr github issue [--title <title>] [--label <label>]... [--new]
+```
+
+The last three also take `--report <id>`, `--repo <owner/name>` and
+`--dry-run`. They publish the newest report unless told otherwise, and
+nothing else in Tyr publishes to GitHub. See `docs/cli/github.mdx`.

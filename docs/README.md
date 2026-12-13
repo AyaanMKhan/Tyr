@@ -19,10 +19,25 @@ mint dev           # http://localhost:3000
 | Folder | Contents |
 | --- | --- |
 | `getting-started/` | Introduction, quickstart, installation, core concepts |
-| `guides/` | Task-oriented pages: Claude Code, watching, checks, review, reports, team setup |
+| `guides/` | Task-oriented pages: Claude Code, watching, checks, review, reports, notifications, team setup |
 | `configuration/` | Settings, `tyr.json`, ignore patterns, environment variables |
 | `cli/` | One page per command |
 | `reference/` | `.tyr/` layout, event kinds, diff-review rules, supported tools, troubleshooting |
+
+## Publish
+
+The site is not published yet. Deploying needs a Mintlify account with its
+GitHub App installed on this repository, so a maintainer has to do it once:
+
+1. Sign in at [dashboard.mintlify.com](https://dashboard.mintlify.com) and
+   connect the `AyaanMKhan/Tyr` repository, branch `main`.
+2. Turn on the monorepo option and set the docs path to `docs`, where
+   `docs.json` is.
+3. Optional: add a custom domain in the dashboard and create the DNS record
+   it shows.
+
+After that, every push to `main` deploys. Then point `homepage` in
+`package.json` and the links in the root `README.md` at the site.
 
 ## Writing conventions
 

@@ -49,6 +49,14 @@ description: "Common problems and how to fix them."
     - Turn the diff review off: `tyr config set review.diff false`.
   </Accordion>
 
+  <Accordion title="Notifications don't arrive">
+    - Run `tyr notify`. It sends one to every target and says which failed and why.
+    - The background process has to be running, and only sends news: see [when Tyr notifies](/guides/notifications#when-tyr-notifies).
+    - Check `tyr config get notifications.minSeverity`.
+    - **macOS:** notifications are sent by `osascript`, so they appear as *Script Editor*. If `tyr notify -t desktop` says "sent" but nothing shows, allow notifications for Script Editor in System Settings, and check Focus mode.
+    - **Linux:** install `notify-send` (package `libnotify-bin` or `libnotify`). It needs a desktop session, so it fails over SSH.
+  </Accordion>
+
   <Accordion title="A settings file is invalid (exit 4)">
     The message names the file. Fix the JSON by hand (`tyr config path` prints the location), or delete `.tyr/settings.json` to start from defaults. A file written by a newer Tyr is never overwritten: upgrade Tyr instead.
   </Accordion>

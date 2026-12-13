@@ -20,6 +20,9 @@ Every setting has a `TYR_*` variable, and environment variables override every s
 | `TYR_AGENT_PERMISSION` | `agent.permission` | `read-only`, `suggest`, `edit` |
 | `TYR_AGENTS_CORRECT` | `agents.correct` | `off`, `context`, `block` |
 | `TYR_NOTIFY` | `notifications.targets` | Comma-separated, or `none` |
+| `TYR_NOTIFY_MIN_SEVERITY` | `notifications.minSeverity` | `info`, `warning`, `error` |
+| `TYR_SLACK_WEBHOOK` | `notifications.slackWebhook` | Your Slack webhook URL |
+| `TYR_WEBHOOK` | `notifications.webhook` | Your webhook URL |
 | `TYR_MODEL` | `ai.model` | Any model id |
 | `TYR_API_KEY` | `ai.apiKey` | Your key |
 | `ANTHROPIC_API_KEY` | `ai.apiKey` | Used only when `TYR_API_KEY` is unset |
@@ -40,13 +43,13 @@ Booleans accept `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off`, in any case.
 | Variable | Effect |
 | --- | --- |
 | `TYR_CONFIG_HOME` | Directory of the global config, instead of `~/.config/tyr` |
-| `TYR_DEBUG` | `1` prints stack traces for unexpected errors |
+| `TYR_DEBUG` | `1` prints the stack trace of every error, like `--debug` |
 | `NO_COLOR` | Any value turns colored output off |
 
 ## Rules
 
 - **Empty means unset.** `TYR_API_KEY=""` is ignored, so it still falls back to `ANTHROPIC_API_KEY`. CI systems often export missing secrets as empty strings, and that should never wipe a configured value.
-- **Bad values never stop Tyr.** An invalid value, such as `TYR_SEVERITY=fatal`, is ignored with a warning naming the variable. Key values never appear in warnings.
+- **Bad values never stop Tyr.** An invalid value, such as `TYR_SEVERITY=fatal`, is ignored with a warning naming the variable. Secret values never appear in warnings.
 
 ## Example: CI
 

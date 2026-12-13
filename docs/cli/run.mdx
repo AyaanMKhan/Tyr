@@ -124,6 +124,7 @@ tyr agents clean <path> --keep-branch
 | `--isolate` | With `--agent`: work in a new git worktree on a `tyr/` branch |
 | `-y`, `--yes` | With `--apply`: apply in place without asking |
 | `--correct` | With `--agent`: queue the agent's summary for the live Claude Code session |
+| `--notify` | Send a [notification](/guides/notifications) when the run ends. Useful for long checks and agent runs |
 | `--no-color` | Print without colors |
 
 The [global options](/cli/overview#global-options) apply too. `--quiet` keeps only the answer and problems. `--verbose` lists every finding instead of the first 10. `--json` prints the result as JSON (see below).
@@ -142,7 +143,7 @@ Every run, whatever its route or outcome, leaves a trace:
 | --- | --- |
 | 0 | The run succeeded: every check passed, the review found nothing at `error` or above, the question was answered, or the agent finished without reporting an error |
 | 1 | A check failed, the review found an `error` or `critical` finding, an agent reported one (or a failing check) or ran out of turns, or the run couldn't be done (nothing configured, no API key, nobody to approve changes, an API error) |
-| 2 | Usage error: empty prompt, unknown `--mode` or `--agent`, `--agent` with `--mode`, or `--apply`/`--isolate`/`--yes`/`--correct` without `--agent` |
+| 2 | Usage error: empty prompt, unknown `--mode` or `--agent`, `--agent` with `--mode`, `--apply`/`--isolate`/`--yes`/`--correct` without `--agent`, or `--notify` with no notification targets |
 | 3 | The project isn't initialized. Run `tyr init` |
 | 4 | `.tyr/tyr.json` exists but can't be used |
 | 130 | Interrupted with Ctrl-C |

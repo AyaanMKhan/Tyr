@@ -27,8 +27,7 @@ import * as path from "node:path";
 
 import { appendEvent } from "../core/events.js";
 import { getDiff, type DiffResult } from "../core/git-diff.js";
-import { getCurrentBranch, getHeadCommit } from "../core/git.js";
-import { FINDING_SEVERITIES, writeReport, type FindingSeverity, type WrittenReport } from "../core/reports.js";
+import { FINDING_SEVERITIES, reportGitContext, writeReport, type FindingSeverity, type WrittenReport } from "../core/reports.js";
 import { readConfig, readJsonObject, resolveTyrPaths, writeFileAtomic, toJsonDocument } from "../core/scaffold.js";
 import type { Severity } from "../core/settings-types.js";
 import {
@@ -267,18 +266,14 @@ export async function reviewPass(root: string, input: ReviewPassInput): Promise<
     const worthReporting = changed || notes.length > 0;
     if (worthReporting) {
         try {
-            const [config, branch, head] = await Promise.all([
-                readConfig(root).catch(() => null),
-                getCurrentBranch(root).catch(() => null),
-                getHeadCommit(root).catch(() => null),
-            ]);
+            const [config, git] = await Promise.all([readConfig(root).catch(() => null), reportGitContext(root)]);
             report = await writeReport(
                 root,
                 {
                     kind: "review",
                     title: reportTitle(findings, regressions.length, marked.resolved.length),
                     summary: reportSummary(input, findings, marked.added.length, marked.resolved.length, regressions.length),
-                    git: { branch: branch?.branch ?? null, headCommit: head?.hash ?? null },
+                    git,
                     findings,
                     data: {
                         trigger: input.trigger,

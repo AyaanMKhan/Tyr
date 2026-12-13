@@ -32,9 +32,12 @@ import { ConfigError, EXIT_CODES, NotInitializedError, UsageError } from "../cor
 import { printJson, readGlobals, verbosityOf } from "../core/globals.js";
 import type { Finding } from "../core/reports.js";
 import { loadConfig } from "../core/scaffold.js";
+import { resolveSettings } from "../core/settings.js";
+import { runNotification } from "../engine/alerts.js";
 import { describeIntent, RUN_MODES, type RunMode } from "../engine/intent.js";
 import { formatDuration } from "../engine/executor.js";
 import { executeRun, type RunAgentDelegate, type RunResult } from "../engine/run.js";
+import { deliverNotification } from "../integrations/notify.js";
 import { canPrompt } from "../ui/prompt.js";
 import { createReporter, detectColor, paint, SGR } from "../ui/reporter.js";
 import type { TaskHandle } from "../core/types.js";
@@ -52,6 +55,7 @@ interface CommandOptions {
     isolate?: boolean;
     yes?: boolean;
     correct?: boolean;
+    notify?: boolean;
 }
 
 /** Characters of a tool input shown in a progress line. */
@@ -69,6 +73,7 @@ export function registerRunCommand(program: Command) {
         .option("--isolate", "With --agent: work in a new git worktree on a tyr/ branch, never in your working tree")
         .option("-y, --yes", "With --agent fixer --apply: apply changes in place without asking")
         .option("--correct", "With --agent: queue the agent's summary for the live Claude Code session")
+        .option("--notify", "Send a notification to notifications.targets when the run ends")
         .option("--no-color", "Disable colored output")
         .addHelpText(
             "after",
@@ -97,6 +102,10 @@ With --apply it asks before each change (--yes: don't ask), or with
 working tree alone. Without a terminal, --apply needs --yes or --isolate.
 "tyr agents list" and "tyr agents clean" manage those worktrees.
 
+A run does not notify on its own, since you are watching it. --notify sends
+one when it ends, whatever notifications.minSeverity says: useful for long
+checks and agent runs.
+
 Every run is journaled (tyr watch shows it), counted in state.json and
 saved as a report in .tyr/reports/.
 
@@ -111,6 +120,7 @@ Examples:
   $ tyr run "why is the build failing?"
   $ tyr run --mode ask "lint"          Ask about linting instead of running it
   $ tyr run "run all checks" --json | jq .status
+  $ tyr run "check everything" --notify   Tell me when it is done
   $ tyr run --agent reviewer "review my changes"
   $ tyr run --agent test-runner "why does the test check fail?"
   $ tyr run --agent fixer "fix the failing typecheck"           Dry run
@@ -136,6 +146,14 @@ Examples:
             if (config.value === null) {
                 throw new ConfigError(`.tyr/tyr.json cannot be used: ${config.errors.join("; ")}`, {
                     hint: 'Fix the file, or run "tyr init --force" to rebuild it.',
+                });
+            }
+
+            // Before the run: finding out after ten minutes that nobody can be told helps no one.
+            const notifications = options.notify === true ? (await resolveSettings({ root })).settings.notifications : null;
+            if (notifications !== null && notifications.targets.length === 0) {
+                throw new UsageError("--notify has nowhere to send: notifications.targets is empty.", {
+                    hint: "Run: tyr config set notifications.targets terminal,desktop",
                 });
             }
 
@@ -263,6 +281,10 @@ Examples:
             else if (result.status === "cancelled") reporter.warn(result.summary);
             else reporter.error(result.summary);
             if (result.report) reporter.muted(`Report: ${path.relative(process.cwd(), result.report.mdFile) || result.report.mdFile}`);
+            if (notifications !== null) {
+                const delivery = await deliverNotification(root, runNotification(result), notifications);
+                for (const r of delivery.results) if (!r.ok) reporter.warn(`Could not notify ${r.target}: ${r.reason}`);
+            }
             reporter.stop();
 
             if (json) printJson(result);

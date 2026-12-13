@@ -20,7 +20,7 @@ It is a TypeScript/Node CLI (`commander`, `figlet`) that builds to `dist/cli/ind
 
 **What works today:** `tyr init` works end to end. It finds the root, takes a git snapshot, scans files, profiles languages, frameworks and toolchain commands, writes `.tyr/` atomically and logs the run. I verified this by building a copy of the repo and running it: `npm ci && npm run build` succeeds, and `tyr init` / `tyr init --force` both produce the full `.tyr/` tree. Every other command is a one-line `console.log` stub. None of the actual product exists yet: the background process, observing Claude Code, the problem detection, the agents and the integrations.
 
-### Overall completion: about 96%
+### Overall completion: about 98%
 
 I weighted each component by how much it contributes to an end-to-end working Tyr, multiplied the weight by that component's completion, and added up the results (see the table in section 3). The groundwork is the most polished part: init, discovery, git snapshot and project profiling are high quality. But it carries less than a third of the weight. The core product (daemon, observation, detection, agents, integrations) is about 45% of the weight and is at 0%.
 
@@ -176,11 +176,14 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 - [x] Orchestration and wiring: `cli/agents/agent.ts` `runAgent()` goes key, then role, then an up-front refusal when nobody can approve, then the worktree, context, gate, tools filtered to the role, the loop, cleanup and an `AgentRunResult` with changes, the worktree, usage and the safety summary. It never throws. `--correct` queues the summary as an `agent` correction. `tyr run --agent <role>` (with `--apply`, `--isolate`, `--yes`, `--correct`) streams tool calls as progress lines and is recorded like every route (`run.started`/`run.completed`, a `run` report, `RunResult.agent` in `--json`) through a `RunAgentDelegate`, so `cli/engine/` never imports `cli/agents/`. Keyword routing never picks an agent; agents are always explicit. Tests: `tests/agents-*.test.ts` (scripted client: reviewer read-only, fixer dry run, `--apply --isolate` writing only in the worktree, no key, refusal, correction, run recording) and the `tyr run --agent` / `tyr agents` CLI tests
 - [ ] Follow-ups: not yet exercised against the live API (all tests use a scripted client); an isolated run leaves its changes uncommitted in the worktree (no commit on the `tyr/` branch, no PR); the `agent.permission` setting is still not read (the `tyr run` flags decide); the daemon does not dispatch agents on its own (e.g. a fixer after a regression); no streaming of the agent's text while a turn is in progress
 
-### 2.15 Integrations (`cli/integrations/`, documented in `integrations/INTEGRATIONS.md`): 55%, Partial
+### 2.15 Integrations (`cli/integrations/`, documented in `integrations/INTEGRATIONS.md`): 95%, Partial
 - [x] Claude Code: hook installation and session/transcript reading: built in 2.9 (`tyr hooks install|uninstall|status`, `cli/core/claude-hooks.ts`, `cli/core/claude-transcripts.ts`); the hook also answers with corrections since 2.14 (`agents.correct`)
-- [ ] GitHub: PR comments, check runs, issues (via `gh` or the REST API)
+- [x] GitHub: `tyr github status|comment|check|issue` (`cli/integrations/github.ts`, `cli/commands/github.ts`) publishes a report through the `gh` CLI, only when asked. `comment` updates Tyr's earlier comment (hidden marker, own comments only); `check` creates a check run where the token is a GitHub App (Actions) and falls back to a commit status; `issue` opens one per set of findings and does not repeat it. `--dry-run` sends nothing. Finding text is made inert (secrets masked, local path removed, Markdown escaped, @mentions broken); the prompt and model answers are never posted. Reports now record `git.dirty`, and `check` refuses a report that covers uncommitted changes
 - [x] Notifications, terminal and desktop: `cli/engine/alerts.ts` turns each daemon check pass into at most one notification (error: a check regressed or the diff review found a new error/critical finding; warning: a check started failing that never passed; info: failing checks pass again; a still-failing check says nothing). `cli/integrations/notify.ts` delivers it to `notifications.targets`, read at send time: `terminal` is a journaled `notification` event that `tyr watch` highlights and rings the bell for (live, TTY only); `desktop` is a native notification (`cli/integrations/desktop.ts`: WinRT toast via `powershell.exe -EncodedCommand` with the text in env vars, `osascript` argv on macOS, `notify-send --` on Linux). Every notification is journaled with where it was delivered; the daemon's notifier drops the same news within 10 minutes, caps 5 a minute and logs a broken target once. `tyr notify [message] [-t target]` sends one now to test the setup. Verified with a real toast on Windows 10
-- [ ] Follow-ups: Slack and webhook targets (accepted by the setting, reported as unsupported); a `notifications.minSeverity` setting; desktop delivery untested on macOS and Linux; `tyr run` and agent runs never notify
+- [x] Slack and webhook targets (`cli/integrations/webhook.ts`): `slack` (URL in `notifications.slackWebhook`), `webhook` (URL in `notifications.webhook`) and `webhook:https://…`. The two URL settings are secrets (global config or env only, masked). URLs never reach results, logs or the journal; https only except localhost, 5 s timeout, no redirects
+- [x] `notifications.minSeverity` (env `TYR_NOTIFY_MIN_SEVERITY`, default `info`); `tyr run --notify` sends one notification when any run ends, agents included. Fixed along the way: `tyr notify -t desktop "hello"` took the message as a second target
+- [x] Desktop delivery on Linux, verified with `notify-send` against a D-Bus notification service in a container; on macOS 26 `osascript` accepts it (shown under Script Editor, if its notifications are allowed)
+- [ ] Follow-ups: creating a real PR comment, check run, status and issue is untested (the read queries ran against the real API, the writes only against a stub `gh`), and so is a real Slack workspace; `tyr github` publishes one report, so it does not review a PR's whole diff; no retries for webhooks
 
 ### 2.16 Console UI (`cli/ui/reporter.ts`): 100%, Done
 - [x] Spinner tasks with succeed, fail, skip and update, one spinner per line
@@ -229,9 +232,9 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 ### 2.21 Documentation: 90%, Done except hosting
 - [x] One-line project description in `README.md` (being rewritten separately)
 - [x] Placeholder docs: `cli/CLI.md`, `cli/engine/ENGINE.md`, `agents/AGENTS.md`, `integrations/INTEGRATIONS.md`
-- [x] User documentation site in `docs/` (Mintlify: `docs.json` + 26 `.mdx` pages): introduction and why, quickstart, installation, core concepts; guides for Claude Code, `tyr watch`, checks, review and regressions, reports, team setup; settings, `tyr.json`, ignore patterns, environment variables; a page per command; `.tyr/` layout, event kinds, diff-review rules, supported tools, troubleshooting. Preview with `mint dev` in `docs/`
+- [x] User documentation site in `docs/` (Mintlify: `docs.json` + 30 `.mdx` pages): introduction and why, quickstart, installation, core concepts; guides for Claude Code, `tyr watch`, checks, review and regressions, reports, team setup; settings, `tyr.json`, ignore patterns, environment variables; a page per command; `.tyr/` layout, event kinds, diff-review rules, supported tools, troubleshooting. Preview with `mint dev` in `docs/`
 - [x] Install, quickstart, command reference, `.tyr/` layout and `tyr.json` reference (in `docs/`)
-- [ ] Publish the docs site (Mintlify deployment, domain): needs a Mintlify account connected to the GitHub repo, which only the owner can set up
+- [ ] Publish the docs site (Mintlify deployment, domain). Ready to deploy: `mint validate` and `mint broken-links` pass, and the favicon `docs.json` named now exists. Needs a maintainer to connect a Mintlify account; steps in `docs/README.md`
 - [x] README.md trimmed from 1,157 to about 120 lines: what Tyr does and why, install, quickstart, the command table, current status and known gaps, linking into `docs/`, ARCHITECTURE and CONTRIBUTING. The stale parts (status table, roadmap, limitations, the architecture tree with stubs) are gone; their content is in `docs/` or ARCHITECTURE.md
 - [x] Architecture doc for contributors (`ARCHITECTURE.md`): processes, layers and import rules, `.tyr/` on disk, the journal as IPC, and the edit-to-notification data flow
 - [x] `CONTRIBUTING.md` (setup, scripts, PR checklist, conventions, releasing) and `CLAUDE.md` (commands and rules for agents working on this repo)
@@ -256,14 +259,14 @@ Legend: `[x]` means the code actually implements it, `[ ]` means it is not imple
 | 12 | `tyr status` | 3 | 100% | Done | 3.0 |
 | 13 | `tyr run` | 3 | 100% | Done | 3.0 |
 | 14 | Agents | 5 | 100% | Done | 5.0 |
-| 15 | Integrations (Claude Code, notifications, GitHub) | 5 | 55% | Partial | 2.75 |
+| 15 | Integrations (Claude Code, notifications, GitHub) | 5 | 95% | Partial | 4.75 |
 | 16 | Console UI / reporter | (in 1, 2) | 100% | Done | — |
 | 17 | Error handling and logging | 2 | 100% | Done | 2.0 |
 | 18 | Tests | 3 | 100% | Done | 3.0 |
 | 19 | Lint / format / CI | 1 | 100% | Done | 1.0 |
 | 20 | Packaging and distribution | 2 | 95% | Done except first publish | 1.9 |
 | 21 | Documentation | 2 | 90% | Done except hosting | 1.8 |
-| | **Total** | **100** | | | **≈ 96.0 → 96%** |
+| | **Total** | **100** | | | **≈ 98.0 → 98%** |
 
 Discovery and the reporter are counted inside the `init` and CLI weights, because their only consumer today is `init`.
 
@@ -291,8 +294,8 @@ No component is 100% done. These individual pieces are complete and work as inte
 - **State and storage:** no schema validation or migration, nothing updates state after init, no lock or PID file, no report writer, no log rotation.
 - **User configuration:** done. Detection (`tyr.json`) is separate from preferences, which resolve default < global (`~/.config/tyr`) < project (`.tyr/settings.json`) < `TYR_*` env, and `tyr config` reads and edits them. Nothing consumes the preferences yet; that arrives with the engine and agents.
 - **Error handling and logging:** no typed errors or levels, and warnings and errors go to stdout.
-- **Packaging:** the package name cannot be published, and `files`, `engines`, `prepare` and metadata are missing. `pyproject.toml` is empty.
-- **Docs:** placeholders only.
+- **Packaging:** publishable as `tyr-agent`; only the first npm publish is missing.
+- **Docs:** written (`docs/`, `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `CLAUDE.md`); the site is not published.
 
 ---
 

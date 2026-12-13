@@ -16,7 +16,10 @@ tyr <command> [options]
 | [`tyr config`](/cli/config) | View and change settings |
 | [`tyr hooks`](/cli/hooks) | Connect Tyr to Claude Code |
 | [`tyr status`](/cli/status) | Show what Tyr knows: profile, process, checks, findings, drift |
-| [`tyr run`](/cli/run) | Ask Tyr to do something now: run checks, review changes, answer a question |
+| [`tyr run`](/cli/run) | Ask Tyr to do something now: run checks, review changes, answer a question, run an agent |
+| [`tyr agents`](/cli/run#managing-agent-worktrees) | List agent roles, and list or remove the worktrees of isolated runs |
+| [`tyr notify`](/cli/notify) | Send a notification now, to test your targets |
+| [`tyr github`](/cli/github) | Publish a report to GitHub: PR comment, check or issue |
 
 `tyr <command> --help` shows every option with examples.
 
@@ -31,6 +34,7 @@ These work with every command:
 | `-q`, `--quiet` | Only print warnings and errors |
 | `--json` | Print machine-readable JSON to stdout instead of text |
 | `--log-level <level>` | Minimum level written to `.tyr/logs/tyr.log`: `debug`, `info`, `warn`, `error`, `silent` |
+| `--debug` | Print the stack trace of every error, and log at debug level |
 | `-v`, `--version` | Print the version |
 | `-h`, `--help` | Show help |
 
@@ -50,6 +54,8 @@ With `--json`, stdout carries only JSON, never banners or spinners. If a command
 { "ok": false, "error": { "message": "unknown option '--bogus'", "code": "USAGE", "exitCode": 2 } }
 ```
 
+Failures Tyr anticipates also carry an `error.type`, which says more than the exit code: `UsageError` (2), `NotInitializedError` (3), `ConfigError` (4) or `GitUnavailableError` (1).
+
 ## Exit codes
 
 Scripts can branch on the exit code without parsing output:
@@ -63,4 +69,4 @@ Scripts can branch on the exit code without parsing output:
 | `4` | CONFIG | A `.tyr/` or settings file is invalid, or was written by a newer Tyr |
 | `130` | INTERRUPTED | Stopped with `Ctrl-C` |
 
-Errors go to stderr as `error: <message>`, sometimes followed by a `hint:`. For a stack trace, rerun with `--verbose` or `TYR_DEBUG=1`.
+Errors go to stderr as `error: <message>`, sometimes followed by a `hint:`. For a stack trace, rerun with `--debug` or `TYR_DEBUG=1`.

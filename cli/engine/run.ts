@@ -26,8 +26,7 @@
 
 import { appendEvent } from "../core/events.js";
 import { getDiff } from "../core/git-diff.js";
-import { getCurrentBranch, getHeadCommit } from "../core/git.js";
-import { writeReport, type FindingSeverity, type WrittenReport } from "../core/reports.js";
+import { reportGitContext, writeReport, type FindingSeverity, type WrittenReport } from "../core/reports.js";
 import { readConfig, TYR_DIR_NAME } from "../core/scaffold.js";
 import { resolveSettings } from "../core/settings.js";
 import { recordRun } from "../core/state-store.js";
@@ -424,11 +423,7 @@ async function runAgentRoute(intent: Extract<RunIntent, { mode: "agent" }>, opti
 
 async function writeRunReport(root: string, prompt: string, intent: RunIntent, outcome: Outcome, now: Date): Promise<WrittenReport | null> {
     try {
-        const [config, branch, head] = await Promise.all([
-            readConfig(root).catch(() => null),
-            getCurrentBranch(root).catch(() => null),
-            getHeadCommit(root).catch(() => null),
-        ]);
+        const [config, git] = await Promise.all([readConfig(root).catch(() => null), reportGitContext(root)]);
         // The Markdown report shows the summary; for a question that is the answer.
         const summary = [
             `Prompt: ${prompt.trim()}`,
@@ -443,7 +438,7 @@ async function writeRunReport(root: string, prompt: string, intent: RunIntent, o
                 kind: "run",
                 title: oneLine(prompt, MAX_TITLE_CHARS),
                 summary,
-                git: { branch: branch?.branch ?? null, headCommit: head?.hash ?? null },
+                git,
                 findings: outcome.findings,
                 data: {
                     prompt,

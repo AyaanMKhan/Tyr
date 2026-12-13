@@ -43,5 +43,5 @@ $EDITOR "$(tyr config path --global)"
 ## Notes
 
 - **`set` changes one key at a time.** It refuses to rewrite a file it can't fully understand, such as malformed JSON, so a hand-edited file is never clobbered.
-- **`ai.apiKey` can only be set with `--global`.** The project file is committed.
+- **Secrets (`ai.apiKey`, `notifications.slackWebhook`, `notifications.webhook`) can only be set with `--global`.** The project file is committed.
 - **Typo protection.** A misspelled key is rejected with a suggestion.

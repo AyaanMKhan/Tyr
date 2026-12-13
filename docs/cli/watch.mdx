@@ -20,9 +20,23 @@ Replays recent events from `.tyr/state/events.jsonl`, then prints new ones as th
 | `--session <id>` | Only one Claude session, by id or prefix. Repeatable |
 | `--no-follow` | Print the history and exit |
 | `--no-ping` | Don't ping the background process for the header |
+| `--no-panel` | Don't pin the live panel under the events |
 | `--no-color` | Plain output |
 
 Global `--verbose` adds each event's kind, id and details. Global `--json` prints raw events as NDJSON.
+
+## Live panel
+
+On an interactive terminal, a panel stays under the events and updates every second:
+
+```text
+── live ──────────────────────────────────────────────────────────
+daemon   ● running, pid 4120, up 12m · claude ● working: Edit cli/x.ts (4.0s)
+checks   build ✓  typecheck ✓  test ✗ · running lint 3.0s
+problems 1: test regressed · findings 2 (1 serious) · alert: Tyr: test regressed (2m 00s ago)
+```
+
+It is left out with `--no-panel`, any filter, `--json`, `--quiet`, or when the output isn't a terminal.
 
 ## Examples
 

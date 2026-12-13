@@ -45,6 +45,15 @@ Tyr does that work. It runs in the background next to Claude Code or any other a
   <Card title="Reports" icon="file-lines" href="/guides/reports">
     A JSON and Markdown report in `.tyr/reports/` whenever findings change.
   </Card>
+  <Card title="Notifications" icon="bell" href="/guides/notifications">
+    A message in the terminal, on your desktop, in Slack or to a webhook when a check breaks or recovers.
+  </Card>
+  <Card title="GitHub" icon="github" href="/cli/github">
+    Publish a report as a pull request comment, a check on the commit or an issue.
+  </Card>
+  <Card title="Agents" icon="wrench" href="/cli/run#agents">
+    A reviewer, a test-runner and a fixer that run when you ask, behind a permission gate.
+  </Card>
 </CardGroup>
 
 ## The loop
@@ -64,7 +73,7 @@ Tyr does that work. It runs in the background next to Claude Code or any other a
 Everything Tyr knows lives in a `.tyr/` folder at the root of your repository: plain JSON files, no server, no account.
 
 <Note>
-Tyr is under active development. Detection, observation, checks, review, [`tyr status`](/cli/status) and [`tyr run`](/cli/run) work today. Corrective agents that fix problems are planned.
+Tyr is under active development. Everything in these pages works today unless it says otherwise. The [agents](/cli/run#agents) are the newest part and have been tested with a scripted model only, so review what they change.
 </Note>
 
 Ready to try it? Start with the [quickstart](/getting-started/quickstart), or read the [core concepts](/getting-started/concepts) first.

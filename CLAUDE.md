@@ -27,6 +27,9 @@ checklist of what is done.
   tests can pass fakes. Tests never call the network or the real API.
 - Write under `.tyr/` only through the existing helpers: atomic writes,
   `withTyrLock()`, and `state-store.ts` for `state.json`.
+- Secret settings (`ai.apiKey`, webhook URLs) must not reach logs, the
+  journal, reports, errors or `.tyr/settings.json`. Pass text that leaves
+  the machine through `redactSecrets`.
 - Code must work on Windows, macOS and Linux. Use `path.join`, don't rely on
   POSIX signals, and put fixtures under `os.tmpdir()`.
 - Don't run `tyr init --force` in this repo. It rewrites the committed

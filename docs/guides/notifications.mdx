@@ -1,0 +1,99 @@
+---
+title: "Notifications"
+description: "Hear about it when a check breaks or recovers: in the terminal, on your desktop, in Slack or through a webhook."
+---
+
+While the [background process](/cli/start-stop) runs, Tyr tells you when something changes. You don't have to keep a terminal in view.
+
+## When Tyr notifies
+
+After each pass of checks, Tyr sends at most one notification:
+
+| Severity | When | Example |
+| --- | --- | --- |
+| `error` | A check that used to pass fails, or the review finds a new error or critical problem | `Tyr: test regressed` |
+| `warning` | A check fails that has never passed | `Tyr: lint failing` |
+| `info` | Failing checks pass again | `Tyr: build passing again` |
+
+A check that keeps failing is not news, so it stays quiet. The same news is sent once every 10 minutes at most, and never more than 5 notifications a minute.
+
+To hear only about what matters most:
+
+```bash
+tyr config set notifications.minSeverity error
+```
+
+## Choose where they go
+
+```bash
+tyr config set notifications.targets terminal,desktop,slack
+tyr notify                     # send a test to all of them
+```
+
+| Target | What happens |
+| --- | --- |
+| `terminal` (default) | Highlighted in [`tyr watch`](/cli/watch), which rings the terminal bell |
+| `desktop` | A native notification on macOS, Windows 10 and later, and Linux (needs `notify-send`) |
+| `slack` | A message in a Slack channel |
+| `webhook` | A JSON `POST` to a URL of yours |
+
+`tyr config set notifications.targets none` turns them off. A change applies to the next notification, without a restart.
+
+### Slack
+
+Create an [incoming webhook](https://api.slack.com/messaging/webhooks) for the channel, then store its URL and add the target:
+
+```bash
+tyr config set --global notifications.slackWebhook -     # paste the URL, then Ctrl-D
+tyr config set notifications.targets terminal,slack
+tyr notify -t slack "Hello from Tyr"
+```
+
+<Warning>
+Anyone with the URL can post to your channel. Tyr keeps it in your global config or the `TYR_SLACK_WEBHOOK` variable and refuses to write it to the committed `.tyr/settings.json`.
+</Warning>
+
+### Webhook
+
+```bash
+tyr config set --global notifications.webhook -          # or export TYR_WEBHOOK
+tyr config set notifications.targets terminal,webhook
+```
+
+If the URL holds no secret, you can name it in the target and share it with the project: `webhook:https://example.com/hook`.
+
+Tyr sends:
+
+```json
+{
+  "version": 1,
+  "source": "tyr",
+  "project": "my-app",
+  "severity": "error",
+  "title": "Tyr: test regressed",
+  "message": "test regressed: 2 tests failed",
+  "sentAt": "2026-12-13T18:07:54.066Z",
+  "data": { "opened": [{ "key": "check:test", "regression": true }], "closed": [], "findings": [] }
+}
+```
+
+- Any 2xx answer within 5 seconds counts as delivered. There are no retries.
+- The URL must use `https`, except for `localhost`. Redirects are not followed.
+- `project` is the name of the project's folder. Its path is never sent.
+
+## After a long run
+
+[`tyr run`](/cli/run) doesn't notify, because you are watching it. Add `--notify` when you aren't:
+
+```bash
+tyr run "check everything" --notify
+tyr run --agent fixer --apply --isolate "fix the failing tests" --notify
+```
+
+This one is always sent, whatever `minSeverity` says.
+
+## What is sent
+
+Notifications quote check results and finding titles, which can include file names and error messages from your code. `--notify` also quotes the start of your prompt. Text for Slack and webhooks has likely secrets masked first. That is pattern matching, so treat it as a safety net.
+
+Every notification is also recorded in the [journal](/reference/events), with where it was delivered and what failed. If nothing arrives, see [troubleshooting](/reference/troubleshooting).

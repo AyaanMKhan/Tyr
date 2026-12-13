@@ -28,6 +28,7 @@
 //   readReport(root, id)                 -> Promise<TyrReport | null>
 //   pruneReports(root, retention?, now?) -> Promise<PrunedReport[]>
 //   retentionFromConfig(config)          -> ReportRetention            reads `reports` loosely
+//   reportGitContext(root)               -> Promise<ReportGitContext>  branch, HEAD, dirty or not
 //   renderReportMarkdown(report)         -> string
 //
 // Typical use (pass the parsed tyr.json so its retention block applies):
@@ -40,6 +41,7 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { getCurrentBranch, getHeadCommit, getStatus } from "./git.js";
 import { resolveTyrPaths, toJsonDocument, writeFileAtomic } from "./scaffold.js";
 
 /* -------------------------------------------------------------------------
@@ -70,6 +72,27 @@ export type ReportKind = "review" | "check" | "run" | (string & {});
 export interface ReportGitContext {
     branch: string | null;
     headCommit: string | null;
+    /**
+     * True when the work tree had uncommitted changes (Tyr's own files aside),
+     * so the result describes more than `headCommit`. Absent when unknown.
+     */
+    dirty?: boolean;
+}
+
+/** The git context of a report written now. Never throws. */
+export async function reportGitContext(root: string): Promise<ReportGitContext> {
+    const [branch, head, status] = await Promise.all([
+        getCurrentBranch(root).catch(() => null),
+        getHeadCommit(root).catch(() => null),
+        getStatus(root).catch(() => null),
+    ]);
+    const context: ReportGitContext = { branch: branch?.branch ?? null, headCommit: head?.hash ?? null };
+    if (status !== null) {
+        const changed = [...status.staged, ...status.modified, ...status.untracked, ...status.conflicted].some((file) => !file.startsWith(".tyr/"));
+        // Without the untracked files, "nothing changed" is only a guess.
+        if (changed || status.untrackedSkipped !== true) context.dirty = changed;
+    }
+    return context;
 }
 
 export interface TyrReport {
@@ -363,6 +386,7 @@ export async function writeReport(root: string, input: ReportInput, opts: WriteR
     };
     if (input.git !== undefined) {
         report.git = { branch: input.git.branch ?? null, headCommit: input.git.headCommit ?? null };
+        if (typeof input.git.dirty === "boolean") report.git.dirty = input.git.dirty;
     }
     if (input.data !== undefined) report.data = input.data;
 

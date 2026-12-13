@@ -15,6 +15,7 @@ import { registerConfigCommand } from "./commands/config.js";
 import { registerHooksCommand } from "./commands/hooks.js";
 import { registerAgentsCommand } from "./commands/agents.js";
 import { registerNotifyCommand } from "./commands/notify.js";
+import { registerGitHubCommand } from "./commands/github.js";
 import { TYR_VERSION } from "./core/version.js";
 import { readGlobals, registerGlobalOptions } from "./core/globals.js";
 import { runCli } from "./core/fatal.js";
@@ -71,6 +72,7 @@ registerConfigCommand(program);
 registerHooksCommand(program);
 registerAgentsCommand(program);
 registerNotifyCommand(program);
+registerGitHubCommand(program);
 
 // parseAsync, not parse: the actions are async, and only an awaited parse
 // lets their failures reach the top-level handler instead of surfacing as

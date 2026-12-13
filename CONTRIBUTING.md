@@ -62,6 +62,9 @@ single test file after `npm run build:test` with
   (0 ok, 1 failure, 2 usage, 3 not initialized, 4 config, 130 interrupted).
 - **Inject side effects** (clock, spawn, fetch, model client, streams) with
   real defaults, so tests stay deterministic.
+- **Secrets stay put.** API keys and webhook URLs never reach a log, the
+  journal, an error or a report. Text that leaves the machine goes through
+  `redactSecrets`.
 - **`.tyr/` writes** go through the existing accessors. That gives you
   atomic JSON writes, `withTyrLock()` for read-modify-write, and
   `state-store.ts` for `state.json`.

@@ -12,10 +12,14 @@
 // Check findings are left out of the review part: the failing check already
 // says it. The dedupe key names exactly which problems changed, so the
 // notifier drops a repeat of the same news but not a new problem.
+//
+// runNotification is the other source of news: a `tyr run --notify` that
+// finished while the user was looking elsewhere.
 
 import type { TyrNotification, NotificationSeverity } from "../integrations/notify.js";
 import type { EngineFinding } from "./findings.js";
 import type { EngineState, Problem } from "./model.js";
+import type { RunResult, RunStatus } from "./run.js";
 import type { ReviewPassResult } from "./review.js";
 
 /** Lines in one notification body before "+N more". */
@@ -84,5 +88,28 @@ export function passNotification(input: PassAlertInput): TyrNotification | null 
             closed: closed.map((p) => p.key),
             findings: serious.map((f) => f.fingerprint),
         },
+    };
+}
+
+const RUN_TITLES: Record<RunStatus, string> = {
+    succeeded: "run finished",
+    failed: "run found problems",
+    error: "run could not finish",
+    cancelled: "run cancelled",
+};
+
+/** Characters of the prompt quoted in a run notification. */
+const MAX_PROMPT_CHARS = 80;
+
+/** What `tyr run --notify` sends once the run ends. */
+export function runNotification(result: Pick<RunResult, "id" | "prompt" | "status" | "summary" | "intent">): TyrNotification {
+    const prompt = result.prompt.replace(/\s+/g, " ").trim();
+    const quoted = prompt.length <= MAX_PROMPT_CHARS ? prompt : `${prompt.slice(0, MAX_PROMPT_CHARS - 1)}…`;
+    return {
+        title: `Tyr: ${RUN_TITLES[result.status]}`,
+        message: `${result.summary}\n"${quoted}"`,
+        severity: result.status === "succeeded" ? "info" : result.status === "cancelled" ? "warning" : "error",
+        key: `run:${result.id}`,
+        data: { runId: result.id, mode: result.intent.mode, status: result.status },
     };
 }
