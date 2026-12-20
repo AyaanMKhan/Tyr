@@ -338,3 +338,104 @@ No component is 100% done. These individual pieces are complete and work as inte
 8. **Agents and `tyr run`.** Add an LLM client and config (API key), a reviewer agent over diffs and failures, and `tyr run "<prompt>"` routing. Corrective agents should work on an isolated branch or worktree and require approval.
 9. **Integrations.** Add GitHub PR comments and check runs, plus optional notifications.
 10. **Packaging and docs.** Use a lowercase package name, add `files` / `engines` / `prepare`, decide what to do with `pyproject.toml`, add a release workflow, and write the command reference, architecture doc and schema reference.
+
+---
+
+## 7. Next direction: Tyr attached to the agent, with a human in the loop
+
+_Proposed 2026-12-21. Nothing in this section is built yet._
+
+The idea is to make Tyr a background process that comes attached to the coding agent, so users never type a `tyr` command. Today they run `init`, `hooks install`, `start` and `watch` by hand. About 85% of the code (`core/`, `engine/`, `agents/`, `integrations/`) carries over unchanged. What changes is how Tyr starts and how it reaches the human.
+
+### 7.1 Pros and cons
+
+| Pros | Cons |
+|---|---|
+| Nothing to set up: installing the plugin is the whole setup | Tied to Claude Code; other agents need adapters |
+| Always on: starting a session starts Tyr | Nothing is checked when no session is open, including the user's own edits |
+| Clear pitch: "a reviewer that rides along with your agent" | If findings only reach the agent, the agent decides what the human hears |
+| Corrections arrive during the turn, not after a PR | Users who never open a terminal lose the live view; `watch` and `status` stay, but hidden |
+| Fewer commands to maintain and document | Harder to debug wrong detection or a stuck daemon |
+| Reuses existing pieces: hooks, Stop blocking, the corrections queue | Closer to roborev and hook recipes; regression memory and real checks have to set Tyr apart |
+| No commands or flags to teach | No headless path for CI or scripts unless a small CLI stays |
+
+Decision: the Claude Code plugin is the product. A small, hidden CLI stays for the plugin's hooks, debugging and CI. Most of the cons are about visibility, which section 7.3 deals with. The design in 7.2 was settled in a design review (grilling session) on 2026-12-21.
+
+### 7.2 Attach to the agent
+
+Decisions:
+- **Claude Code only for v1.** `cli/core/claude-hooks.ts` stays the agent adapter boundary, so Cursor, Codex and others can be added later as adapters.
+- **The plugin is the only way to connect Tyr to Claude Code.** Tyr is unreleased, so no migration is needed.
+- **The hidden CLI stays:** `tyr hook` (called by the plugin's hooks), `status --json`, `config` and `run` for CI and debugging. `watch` and `status` stay but get no new features.
+- **No `bin/` in the plugin.** A plugin's `bin/` goes onto the agent's PATH, which would let Claude reconfigure or stop its own reviewer.
+- **Opt-in per repo.** Tyr starts automatically only where `.tyr/` exists or the plugin is enabled in the project's committed `.claude/settings.json`.
+- **The idle timeout is how the daemon stops.** The docs don't promise that `SessionEnd` fires when the terminal is closed or the process is killed, so it is only a fast path.
+
+Packaging
+- [ ] The `tyr-agent` npm package is also the plugin. It ships `.claude-plugin/plugin.json`, `hooks/hooks.json`, `skills/`, `dist/` and `npm-shrinkwrap.json`, so Claude Code's automatic dependency install works (it runs with `--ignore-scripts` and a 60 s limit). Hooks run `node ${CLAUDE_PLUGIN_ROOT}/dist/...`. One version number covers the CLI and the plugin
+- [ ] Marketplace file (`.claude-plugin/marketplace.json`) in the GitHub repo, pointing at the npm package
+- [ ] Delete `tyr hooks install|uninstall|status` (`cli/commands/hooks.ts`) and the hook-writing and hook-removal code in `cli/core/claude-hooks.ts`; keep the payload parsing and the `tyr hook` handler
+
+Lifecycle
+- [ ] `SessionStart` checks for Node 22+. If it is missing or too old, Tyr shows one message ("Tyr needs Node 22+; found 18.x") and stays off for that session
+- [ ] `SessionStart` in an opted-in repo starts the daemon if it isn't running. It restarts the daemon when the version in `daemon.pid` differs from the plugin's, but never during a check pass. `daemon.pid` records the version
+- [ ] `SessionStart` in a repo that isn't opted in shows a hint to the user once per repo ("run `/tyr:enable` to have Tyr review this repo"), as a user-facing message, not added to Claude's context. Repos already hinted are remembered in `CLAUDE_PLUGIN_DATA`, so nothing is written to the repo
+- [ ] The daemon tracks live sessions by session ID: added on `SessionStart`, removed on `SessionEnd`, and expired after a period with no hook events. Several sessions in one repo share one daemon
+- [ ] Idle shutdown: the daemon stops when no session is live and nothing has happened in the repo for `daemon.idleTimeout` (default 30 minutes). Your own edits are still checked for that long after a session ends
+
+Skills (started by the user)
+- [ ] `/tyr:enable`:
+  1. runs the same detection as `tyr init`, without prompts, and scaffolds `.tyr/`
+  2. starts the daemon
+  3. shows the detected build, test and lint commands so wrong ones can be caught
+  4. offers (never does automatically) to add the plugin to the committed `.claude/settings.json` (`enabledPlugins`, `extraKnownMarketplaces`) so teammates get it
+
+  It also suggests `/tyr:statusline` once
+- [ ] `/tyr:disable`: stops the daemon and stops automatic starts in this repo; keeps `.tyr/`
+- [ ] `/tyr:statusline`: a personal opt-in. After asking, it writes a `statusLine` entry to `~/.claude/settings.json` that points at a fixed script in `CLAUDE_PLUGIN_DATA`. `SessionStart` rewrites that script to point at the current plugin version, so the settings entry survives updates. It never overwrites a status line you already have. (A plugin cannot set a status line itself.)
+
+Tests
+- [ ] `SessionStart` decision logic with fake payloads, a fake clock and a fake spawner: opted in or not, hint already shown or not, Node too old, the daemon's version differs
+- [ ] Session tracking and idle shutdown in the daemon
+- [ ] Packaging: `npm pack --dry-run` includes every path that `plugin.json` and `hooks.json` reference
+- [ ] Manual check against the real Claude Code before each release
+
+Docs
+- [ ] Quickstart: add the marketplace, install the plugin, run `/tyr:enable`
+- [ ] Guides written around the plugin; per-command pages move to a separate "CLI and CI" section
+
+Later, maybe (after 7.3)
+- [ ] MCP server so the agent can ask Tyr directly (`tyr_status`, `tyr_findings`). Put off because hook corrections already carry the findings, an MCP server needs approval in projects that share it, and `tyr_run_checks` would run commands, so it isn't read-only
+
+### 7.3 Keep a human in the loop
+
+Principle: anything serious that Tyr finds reaches the human through a channel the agent can't edit, suppress or approve on its own.
+
+**Severity levels**, set in `.tyr/settings.json` and built on top of `engine/alerts.ts`:
+
+| Level | Examples | Goes to | Interrupts? |
+|---|---|---|---|
+| Info | Lint or format issues, small findings | Agent only, through corrections | No |
+| Warn | A check fails that never passed; a new finding | Agent and the status line | No |
+| Alert | A regression (was green, now red); a check keeps failing after the agent tried to fix it | Agent, status line, desktop or Slack | Yes |
+| Gate | Tests deleted or skipped; secrets in the diff; a commit or push while red; the agent claiming success while checks fail | Blocked until a human acknowledges | Yes, and blocks |
+
+Phase 1: visibility (cheap; the data already exists). Desktop notifications and the session summary are the guaranteed channels to the human; the status line is an opt-in (`/tyr:statusline`, see 7.2)
+- [ ] Status line script that reads `engine.json` directly and never goes through the agent, e.g. `tyr ✓build ✗test(regressed) ⚠2`
+- [ ] Session summary on `SessionEnd` (with a stale-session fallback in the daemon, since `SessionEnd` may not fire): a report in `.tyr/reports/` plus one notification covering what changed, what Tyr found, what the agent fixed, what is still open and what the agent dismissed
+
+Phase 2: severity levels and escalation
+- [ ] Map findings and check results to Info, Warn, Alert and Gate. Add a setting (e.g. `review.levels`) and an env override
+- [ ] Escalate after the Stop cap: the Stop block already stops after two attempts in a row. When the cap is hit with an Alert or Gate still open, notify the human ("Claude couldn't fix the test regression in `auth.test.ts`") instead of letting the turn end quietly
+- [ ] Send notifications only for Alert and Gate when the plugin is the main interface
+
+Phase 3: gates only a human can clear
+- [ ] `PreToolUse` gate: refuse `git commit` and `git push` from the agent while a Gate problem is open
+- [ ] Human acknowledgement through `UserPromptSubmit`: `/tyr:ack [id]` (and `/tyr:dismiss [id]`), the plugin's skills,, which is only accepted from text the user typed. Acknowledgements are journaled with a timestamp
+- [ ] Protect Tyr from the agent: `PreToolUse` denies agent writes to `.tyr/`, edits to the hook entries in `.claude/settings*.json`, and agent-run `tyr` commands that change state. The plugin ships no `bin/`, so `tyr` is not on the agent's PATH (see 7.2). `cli/agents/safety.ts` already enforces this for Tyr's own agents but not for the Claude Code session
+
+Phase 4: catching the agent overstating its work
+- [ ] On `Stop`, compare `last_assistant_message` with the real results. "Tests pass", "fixed" or "all green" while a check is red becomes a Gate finding: _"Claude said the tests pass; `test` is failing (regressed)."_ Start with simple patterns; the opt-in model review can handle subtler claims later
+- [ ] Record every escalation, acknowledgement and dismissal in `events.jsonl` and the session report, as a record of who made each call
+
+Each phase needs tests in `tests/` (fake hook payloads, a fake notifier, a fake clock) and matching updates to `docs/`.

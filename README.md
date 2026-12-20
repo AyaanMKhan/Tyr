@@ -1,108 +1,120 @@
 # Tyr
 
-> A background engineering manager and reviewer for repositories where AI coding agents work.
+> A reviewer that rides along with Claude Code, so the agent isn't the only one checking its own work.
 
-Tyr sits **beside** your coding agent instead of acting as one. It learns how
-your project builds, tests, lints and type-checks, and watches your files, git
-and Claude Code. When you or Claude finish a change, it runs your checks and
-reviews the diff. Then it tells you, and Claude, what broke.
+Tyr is a **Claude Code plugin**. Install it once, enable it in a repo, and it
+runs beside every Claude Code session. When Claude finishes a change, Tyr
+runs your project's real build, tests, lint and type checks, and reviews the
+diff. It tells Claude what broke while the session is still going, and it
+tells **you** about anything serious, through channels Claude can't edit or
+silence.
 
 ```text
-13:07:48 ✎ fs      1 file changed: a.test.js
-13:07:53 ▣ check   build passed in 125ms  ✓
-13:07:54 ▣ check   test failed (exit 1)  ✗
-13:07:54 ● tyr     Review: 1 finding, 1 regression, 1 new
+tyr ✓build ✗test(regressed) ⚠2
 ```
 
-**Documentation:** [`docs/`](docs/), a [Mintlify](https://mintlify.com) site
-(preview it with `cd docs && mint dev`). It has installation, a quickstart,
-guides, configuration and a page for every command.
+> **Status:** the plugin is in development and not released yet. The plan
+> and its checklist are in
+> [`PLANNING.md` section 7](PLANNING.md#7-next-direction-tyr-attached-to-the-agent-with-a-human-in-the-loop).
 
 ## Why
 
-Coding agents are good at writing code within one session. They are weaker at
+Coding agents are good at writing code within a session. They're weaker at
 what surrounds it:
 
 - **The agent checks its own work.** Tyr is a separate process with its own
   view of the repo. It runs the real checks and reviews the diff whether or
   not the agent thought to.
-- **Project knowledge is rebuilt every session.** `tyr init` detects the
-  build, test, lint, format and typecheck commands from evidence (manifests,
-  lockfiles, configs) and stores them as data in `.tyr/tyr.json`.
 - **Nothing remembers what was green.** Tyr keeps the last good run of every
-  check and fingerprints findings. A failure that passed before is reported
-  as a **regression**, not just a failure.
-- **Nobody pushes back mid-session.** Through Claude Code's hooks, Tyr feeds
-  open problems back into the live session. It can also block Claude from
-  stopping while an error is open.
+  check and fingerprints findings. A failure in something that passed before
+  is reported as a **regression**, not just a failure.
+- **The agent decides what you hear.** If a reviewer only reports to the
+  agent, the agent can play findings down. Tyr reaches you directly.
+- **Nobody pushes back mid-session.** Tyr feeds open problems back into the
+  live session and can keep Claude from finishing while a check is failing.
 
 ## Install
 
-```bash
-npm install -g tyr-agent    # the command is `tyr`
+```text
+/plugin install tyr@<marketplace>   # once per machine
+/tyr:enable                         # once per repo
 ```
 
-You need Node.js 22 or newer, and git. Until the first release is on npm,
-[build from source](docs/getting-started/installation.mdx#build-from-source).
+You need Node.js 22 or newer and git. Tyr is opt-in per repo: it never starts
+running builds and tests in a repo you didn't enable.
 
-## Quickstart
+`/tyr:enable` detects your build, test, lint, format and type-check commands
+from evidence (manifests, lockfiles, configs) and shows them so you can catch
+wrong ones. It can also add Tyr to the repo's shared `.claude/settings.json`,
+so your teammates get it too.
 
-```bash
-cd your-repo
-tyr init            # profile the repo, write .tyr/
-tyr hooks install   # optional: let Claude Code report to Tyr
-tyr start           # background process: checks and reviews on change
-tyr watch           # live view, in a second terminal
-tyr status          # what Tyr knows right now
-```
+## How it works
+
+1. **It starts with your session.** In an enabled repo, starting Claude Code
+   starts Tyr's background process. Several sessions in one repo share it,
+   and it shuts itself down after 30 minutes with no session open and
+   nothing happening.
+2. **It watches.** Tyr sees file changes, git activity and what Claude does,
+   through Claude Code's hooks.
+3. **It checks.** When you stop editing, on a commit, or when Claude finishes
+   a turn, Tyr runs your checks in order (build, typecheck, lint, test,
+   format), each with a timeout.
+4. **It reviews.** Findings come from your tools' output (tsc, ESLint, Jest,
+   Vitest, pytest, cargo, Go, ruff, mypy and more), from 24 rules applied to
+   the diff (secrets, deleted or skipped tests, risky patterns, oversized
+   changes), and from an optional model review against your CLAUDE.md and
+   README. Each finding is marked new, resolved or regressed.
+5. **It tells the right person.** Small things go to Claude as corrections.
+   Serious things also go to you.
+
+## The human stays in the loop
+
+Every finding gets a level, and the level decides who hears about it:
+
+| Level | Examples | Goes to |
+|---|---|---|
+| **Info** | Lint or format issues | Claude only |
+| **Warn** | A check that never passed starts failing | Claude and the status line |
+| **Alert** | A regression; Claude couldn't fix a failure after two tries | Claude, the status line, and a desktop or Slack notification |
+| **Gate** | Tests deleted or skipped, secrets in the diff, Claude saying "tests pass" while a check is red | Commits are blocked until you type `/tyr:ack` |
+
+- **Notifications and a session summary** are the channels you can count on:
+  what changed, what Tyr found, what Claude fixed and what's still open.
+- **A status line** under Claude's input box is optional. Turn it on with
+  `/tyr:statusline`. It reads Tyr's state directly, never through Claude.
+- **Claude can't switch Tyr off.** It can't edit Tyr's files or settings,
+  and `tyr` isn't on its PATH. Only text you type can clear a gate.
+- **Every escalation and acknowledgement is recorded**, so you can see what
+  Tyr flagged and who decided.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `tyr init` | Profile the repository and write `.tyr/` |
-| `tyr start` / `tyr stop` | Start or stop the background process |
-| `tyr watch` | Live view of files, git, Claude Code, checks and reviews |
-| `tyr status` | Profile, background process, checks, open findings, drift |
-| `tyr run "<prompt>"` | Do something now: run checks, review the diff, ask about the repo |
-| `tyr run "<prompt>" --agent reviewer\|test-runner\|fixer` | Run a tool-using agent, dry run unless `--apply`, optionally in a worktree (`--isolate`) |
-| `tyr agents list` / `clean` | Agent roles and the worktrees of isolated runs |
-| `tyr hooks install` / `uninstall` / `status` | Connect Tyr to Claude Code |
-| `tyr config` | View and change settings |
-| `tyr notify [message]` | Send a test notification |
-| `tyr github comment` / `check` / `issue` | Publish a report to GitHub through the `gh` CLI, only when you ask |
+| `/tyr:enable` | Turn Tyr on for this repo |
+| `/tyr:disable` | Turn it off for this repo (keeps its data) |
+| `/tyr:statusline` | Add Tyr's status line to your Claude Code settings |
+| `/tyr:ack [id]` | Acknowledge a gate so work can continue |
+| `/tyr:dismiss [id]` | Dismiss a finding, on the record |
 
-Every command takes `--json`, `--quiet`, `--cwd <dir>` and `--debug`. The
-full reference is in [`docs/cli/`](docs/cli/).
+For CI, scripts and debugging, the `tyr-agent` npm package also has a CLI:
+`tyr run` runs the checks and review in the foreground, `tyr status --json`
+shows what Tyr knows, and `tyr config` changes settings. See
+[`docs/`](docs/).
 
-## What it does
+## Data and privacy
 
-- **Checks** run your detected commands when you stop typing, on commit, or
-  when Claude finishes a turn. Each run has a timeout and kills the whole
-  process tree when it ends.
-- **Findings** come from your tools' output: tsc, ESLint, node:test, Jest,
-  Vitest, pytest, cargo, Go, ruff, mypy and more, each with file and line.
-- **Diff review** applies 24 rules to the diff: secrets, deleted or skipped
-  tests, risky patterns and oversized changes. An optional model review
-  checks the diff against your CLAUDE.md and README.
-- **Reports** are written to `.tyr/reports/` as JSON plus Markdown.
-  **Notifications** go to the terminal, the desktop, Slack or a webhook on
-  regressions, new failures and recoveries.
-- **Agents** (`tyr run --agent`) run a reviewer, test-runner or fixer. Each
-  has a permission ceiling and a path policy, asks before every change, and
-  can work in an isolated git worktree. They need an Anthropic API key, and
-  so does the model review. Everything else works without one.
+Everything Tyr knows lives in `.tyr/` at the repo root, as plain files.
+There's no server and no account. The checks and the diff review work
+without an API key; only the optional model review and agents need an
+Anthropic key. Keys and webhook URLs are never written to logs, reports or
+`.tyr/`.
 
-## Project status
+## Roadmap
 
-Tyr is usable end to end. [`PLANNING.md`](PLANNING.md) has the detailed
-checklist. Known gaps:
-
-- The agent loop and the model review have only been tested against a
-  scripted client, not the live API.
-- Posting to GitHub and Slack has only been tested against stand-ins.
-- The background process does not dispatch agents on its own.
-- An isolated fixer run leaves its changes uncommitted in its worktree.
+- Claude Code first. Adapters for Cursor, Codex and other coding agents come
+  later.
+- An MCP server so Claude can ask Tyr for its status and findings directly.
 
 ## Contributing
 
